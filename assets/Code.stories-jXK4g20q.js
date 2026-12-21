@@ -1,1 +1,0 @@
-import{gB as a,j as e}from"./index-CMqBLY7K.js";const l={tags:["final"],title:"Manage/Code",component:a,parameters:{layout:"fullscreen",column:!1}},t={render:()=>e.jsx("div",{className:"flex h-[820px] w-[954px] flex-col bg-[var(--surface-canvas)] p-[8px]",children:e.jsx(a,{})})};export{t as Default,l as default};

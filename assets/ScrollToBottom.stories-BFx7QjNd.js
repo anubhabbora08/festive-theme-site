@@ -1,1 +1,0 @@
-import{bn as o,j as t}from"./index-CMqBLY7K.js";import{C as a}from"./ChatStage-DTGCxy2d.js";const l={title:"Chat/Composer/Scroll to bottom",tags:["final"],component:o,parameters:{layout:"padded",column:!1,backgrounds:{value:"chat"}}},e=136,n={render:()=>t.jsx(a,{height:320,children:t.jsx(o,{shown:!0,bottom:e,onClick:()=>{}})})};export{n as ScrolledUp,l as default};

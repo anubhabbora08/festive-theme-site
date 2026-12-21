@@ -64,6 +64,13 @@
       radial-gradient(42% 52% at 30% 92%, rgba(219,215,229,0.16), rgba(219,215,229,0) 70%);
     animation: washdrift 48s ease-in-out infinite alternate;
   }
+  /* The festive scene in light: the lime pool in the corner only a hint (Anubhab, 2026-12-21: too green). */
+  body[data-v="bloom-mosaic-festive"]:not([data-dark="1"]) .cssbg .wash {
+    background:
+      radial-gradient(46% 56% at 80% 88%, rgba(214,251,164,0.08), rgba(214,251,164,0) 70%),
+      radial-gradient(50% 60% at 14% 16%, rgba(203,206,180,0.22), rgba(203,206,180,0) 72%),
+      radial-gradient(42% 52% at 30% 92%, rgba(219,215,229,0.16), rgba(219,215,229,0) 70%);
+  }
   @keyframes washdrift { from { transform: translate(-0.8%, -0.5%); } to { transform: translate(0.8%, 0.5%); } }
   .cssbg .grain {
     position: absolute; inset: 0; opacity: 0.07; mix-blend-mode: overlay;
@@ -204,8 +211,13 @@ function ground(bg) {
    over something it can click (Emmy, a gift), so the page shows a hand. */
 const POINTER = { x: -1e4, y: -1e4, clicks: [] };
 let CLEAR = [];
+/* Stretches with no horizon at all, bank or village (V1's project list): the scene's ground stops at their edges. */
+let HOLES = [];
 /* Fireworks asked for by the page (its Start Fireworks, or New Year's midnight): how long they keep coming, in ms. */
-const FW = { left: 0 };
+const FW = { left: 0, ceil: 0 };                 /* ceil: where the composer starts; bursts stay above it */
+/* How much of Emmy, her sleigh and her gifts shows: all of it, easing to none while fireworks fill the
+   sky and back again after (Anubhab, 2026-12-21: during the fireworks, no sleigh, no gifts). */
+let SANTA_A = 1;
 addEventListener("message", (e) => {
   const m = e.data;
   if (!m || m.festive !== 1) return;
@@ -213,10 +225,10 @@ addEventListener("message", (e) => {
   if (m.type === "down") POINTER.clicks.push([m.x, m.y]);
   /* Stretches of the floor the page keeps clear (V1's starter chips stand there): the snowbank runs
      under them, but no house or tree is put up behind one. */
-  if (m.type === "fireworks") FW.left = Math.max(FW.left, m.ms || 12000);
+  if (m.type === "fireworks") { FW.left = Math.max(FW.left, m.ms || 12000); FW.ceil = m.ceil > 0 ? m.ceil : 0; }
   if (m.type === "clear") {
-    const key = JSON.stringify(m.spans);
-    if (key !== JSON.stringify(CLEAR)) { CLEAR = m.spans; if (typeof start === "function") start(); }
+    const key = JSON.stringify([m.spans, m.holes || []]);
+    if (key !== JSON.stringify([CLEAR, HOLES])) { CLEAR = m.spans; HOLES = m.holes || []; if (typeof start === "function") start(); }
   }
 });
 let HOT = false;
@@ -350,11 +362,12 @@ function santaRig(dark, yFrac = 0.13, groundY = () => H - 12) {
   const DY = RUNNER - DEER_H + 1, DX = EMMY_W + 3;                                        /* they run level with the runner */
   const SPAN = DX + 2 * DSTEP + DEER_W;
   const SC = {
-    R: "#E04848", W: dark ? "#F4F0EA" : "#EDE8E0", Y: "#E8B13F", S: dark ? "#D25454" : "#C63E3E",
+    /* Light mode in fuller colour (Anubhab, 2026-12-21): the reds, the gold and the coats saturated; dark as it was. */
+    R: dark ? "#E04848" : "#F23A3A", W: dark ? "#F4F0EA" : "#EDE8E0", Y: dark ? "#E8B13F" : "#F7B500", S: dark ? "#D25454" : "#E0262E",
     H: dark ? "#F2F3F0" : "#ECEEEA", O: dark ? "#B9BDB6" : "#8A8F88", A: dark ? "#BFC3BC" : "#A9AEA6", P: dark ? "#8D928B" : "#7C817A",
     V: "#1D2A22", E: "#6EF08F", D: dark ? "#9EA39C" : "#4F5550",
-    T: dark ? "#B4855C" : "#8E6040", L: dark ? "#D6B48C" : "#C49A70", a: dark ? "#E2C59C" : "#B8925F",
-    e: "#2A1E16", n: dark ? "#2A1E16" : "#33241A", w: dark ? "#F4F0EA" : "#F7F3EC", k: dark ? "#6A5444" : "#4A372A",
+    T: dark ? "#B4855C" : "#A55A26", L: dark ? "#D6B48C" : "#E0A062", a: dark ? "#E2C59C" : "#C9873A",
+    e: "#2A1E16", n: dark ? "#2A1E16" : "#33241A", w: dark ? "#F4F0EA" : "#F7F3EC", k: dark ? "#6A5444" : "#4A2E1C",
     K: dark ? "#C8C4BC" : "#4A4842", N: "#FF4B4B",
   };
   const framesFor = (emmy, held) => [0, 1].map((fr) => {
@@ -363,7 +376,7 @@ function santaRig(dark, yFrac = 0.13, groundY = () => H - 12) {
       const dx = DX + d * DSTEP;
       [...DEER_BODY, ...DEER_LEGS[(fr + d) & 1]].forEach((row, y) => [...row].forEach((ch, x) => {
         if (ch === ".") return;
-        cells.push({ x: dx + x, y: DY + y, ch: ch === "n" && d === 2 ? "N" : ch });         /* the lead deer is Rudolph */
+        cells.push({ x: dx + x, y: DY + y, ch: ch === "n" && d === 2 ? "N" : ch, d });      /* the lead deer is Rudolph */
       }));
       for (let x = (d ? dx - 5 : EMMY_W); x < dx + 3; x++) cells.push({ x, y: DY + 10, ch: "K" });   /* the harness, along their backs */
     }
@@ -378,14 +391,16 @@ function santaRig(dark, yFrac = 0.13, groundY = () => H - 12) {
   });
   const POSES = { rest: framesFor(EMMY_CELLS, true), wave: [framesFor(WAVES[0], false), framesFor(WAVES[1], false)], look: framesFor(LOOKS[0], true), toss: framesFor(LOOKS[1], false) };
   const sparks = [], gifts = [];
-  const GIFT = [".Y.Y.", "..Y..", "BBYBB", "BBYBB", "BBYBB"];
-  const BOXES = dark ? [["#E46A6A", "#F2D27A"], ["#7FA2E6", "#F4F0EA"], ["#62B57A", "#F2D27A"]] : [["#D94A4A", "#E8B13F"], ["#5B86D6", "#E9EEF4"], ["#4E9A5E", "#E8B13F"]];
-  const GW = 5 * 3, GH = 5 * 3;                                /* a gift's box, in pixels */
+  /* A gift: a bow of two loops on top, and a ribbon round it both ways, crossing in the middle. */
+  const GIFT = [".YY.YY.", "..YYY..", "BBBYBBB", "YYYYYYY", "BBBYBBB", "BBBYBBB"];
+  /* Each box's ribbon stands out from it and from the sky: gold on red and green, red on the blue. */
+  const BOXES = dark ? [["#E46A6A", "#F2D27A"], ["#7FA2E6", "#FF8A8A"], ["#62B57A", "#F2D27A"]] : [["#EE3030", "#F7B500"], ["#2E6BF0", "#EE3030"], ["#16A34A", "#F7B500"]];
+  const GW = 7 * 3, GH = 6 * 3;                                /* a gift's box, in pixels */
   /* The one she tosses to you is bigger than the rest: a wide box, a ribbon both ways, a big bow. */
-  const BIG = ["..YY.YY..", "...YYY...", "BBBBYBBBB", "BBBBYBBBB", "YYYYYYYYY", "BBBBYBBBB", "BBBBYBBBB", "BBBBYBBBB"];
+  const BIG = [".YYY.YYY.", "..YYYYY..", "...YYY...", "BBBBYBBBB", "BBBBYBBBB", "YYYYYYYYY", "BBBBYBBBB", "BBBBYBBBB", "BBBBYBBBB"];
   const gw = (g) => (g.map || GIFT)[0].length * 3, gh = (g) => (g.map || GIFT).length * 3;
   /* Gifts land in lanes a gift wide, so they stack on one another where they come down together. */
-  const LANE = 18;
+  const LANE = 24;
   const lane = (x) => Math.round(x / LANE) * LANE;
   const STAR5 = ["..Y..", ".YYY.", "YYYYY", ".Y.Y.", "Y...Y"];
   const TOWER = 4;                                             /* gifts in a stack before its star lights */
@@ -394,7 +409,85 @@ function santaRig(dark, yFrac = 0.13, groundY = () => H - 12) {
      its squares have 1px gaps, and a star twinkling through them read as a dot blinking on a deer. */
   let covered = new Set(), coverAt = [0, 0];
   /* The flight runs on its own clock, so hovering Emmy can slow it; a click has her look back and toss a gift. */
-  let clock = 0, speed = 1, lookAt = -1, tossed = false, overEmmy = false, emmyBox = null;
+  /* The clock starts mid-flight, so she is in the middle of the sky the moment the page opens
+     (Anubhab, 2026-12-21), not five seconds later at the edge: a pass is (clock + 23000) % 28000
+     into its cycle and flies for its first 9000, so 9500 is halfway across. */
+  /* Her speech bubble, pointed at: "Ho ho ho!" in a little pixel hand, the same 3px squares. */
+  const GLYPH = {
+    H: ["X..X", "X..X", "XXXX", "X..X", "X..X"], h: ["X...", "X...", "XXX.", "X..X", "X..X"],
+    o: ["....", "....", ".XX.", "X..X", ".XX."], "!": ["X", "X", "X", ".", "X"], " ": ["..", "..", "..", "..", ".."],
+  };
+  const SAY = "Ho ho ho!";
+  const SAY_CELLS = (() => {
+    const out = []; let cx = 0;
+    for (const ch of SAY) { const g = GLYPH[ch]; g.forEach((row, y) => [...row].forEach((v, x) => { if (v === "X") out.push([cx + x, y]); })); cx += g[0].length + 1; }
+    return { cells: out, w: cx - 1 };
+  })();
+  /* Solid, not dotted, so it reads off the dotted scene: a red bubble, white letters, on a 2px grid
+     with no gaps between squares, smaller than the scene's 3px pitch (Anubhab, 2026-12-21). */
+  const BUB = { fill: dark ? "#E5484D" : "#E0262E", edge: dark ? "#FFB3B5" : "#A3141A", ink: "#FFFFFF", shade: dark ? "rgba(0,0,0,0.45)" : "rgba(80,20,20,0.22)" };
+  let bubbleA = 0;
+  const bubble = (sx, sy, a) => {
+    const P = 2, pad = 3, w = SAY_CELLS.w + pad * 2, h = 5 + pad * 2;   /* in cells */
+    let bx = sx + 4 * 3, by = sy - (h + 6) * P;
+    bx = Math.max(4, Math.min(W - (w + 2) * P - 4, bx)); by = Math.max(4, by);
+    const cell = (x, y, col) => { g2.fillStyle = col; g2.fillRect(bx + x * P, by + y * P, P, P); };
+    g2.globalAlpha = a;
+    /* a soft drop under it, then the edge, the body, the tail toward her head */
+    g2.fillStyle = BUB.shade; g2.fillRect(bx, by + 2 * P, w * P, h * P);
+    for (let y = -1; y <= h; y++) for (let x = -1; x <= w; x++) {
+      const edge = x === -1 || y === -1 || x === w || y === h;
+      if (edge && (x === -1 || x === w) && (y === -1 || y === h)) continue;   /* corners rounded off */
+      cell(x, y, edge ? BUB.edge : BUB.fill);
+    }
+    [[2, h], [3, h], [2, h + 1]].forEach(([x, y]) => cell(x, y, BUB.fill));
+    [[1, h], [1, h + 1], [1, h + 2], [2, h + 2], [3, h + 1], [4, h]].forEach(([x, y]) => cell(x, y, BUB.edge));
+    for (const [x, y] of SAY_CELLS.cells) cell(pad + x, pad + y, BUB.ink);
+  };
+  /*
+    A reindeer clicked jumps (Anubhab, 2026-12-21), as a body would: it crouches a beat, springs up
+    against gravity and comes down on its own arc, legs flung out at full stretch in the air, and gives
+    a little at the knees as it lands. Its harness and the reins stretch to follow it. In pixels: y is
+    how far it is off its line (up is negative), snapped to the 3px grid as it is drawn.
+  */
+  const G = 0.0011;                                         /* gravity, px/ms² */
+  const HOP = [0, 0, 0].map(() => ({ y: 0, vy: 0, phase: "idle", t: 0, h: 0 }));
+  const hop = (d) => {
+    const r = HOP[d];
+    if (r.phase !== "idle") return false;
+    r.phase = "crouch"; r.t = 0; r.h = 26 + Math.random() * 8;   /* each jump a touch different */
+    return true;
+  };
+  const stepHops = (dt) => {
+    dt = Math.min(dt, 40);
+    for (const r of HOP) {
+      r.t += dt;
+      if (r.phase === "crouch") {                           /* knees bend: down a little, fast */
+        r.y = 4 * Math.sin(Math.min(1, r.t / 110) * Math.PI / 2);
+        if (r.t >= 110) { r.phase = "air"; r.vy = -Math.sqrt(2 * G * r.h); r.t = 0; }
+      } else if (r.phase === "air") {                       /* v = v0 - g t, a true parabola */
+        r.vy += G * dt; r.y += r.vy * dt;
+        if (r.y >= 0 && r.vy > 0) { r.phase = "land"; r.t = 0; r.y = 0; }
+      } else if (r.phase === "land") {                      /* the knees take it, then it is up again */
+        r.y = 5 * Math.sin(Math.min(1, r.t / 180) * Math.PI);
+        if (r.t >= 180) { r.phase = "idle"; r.y = 0; }
+      }
+    }
+  };
+  /* How far each square is lifted, in grid squares: a deer's own by its jump, the harness and reins
+     between the anchors (Emmy's hand, each deer's collar) in a straight stretch. */
+  const lift = (c) => {
+    if (c.d !== undefined) return Math.round(HOP[c.d].y / 3);
+    const pts = [[EMMY_W - 1, 0], ...HOP.map((r, d) => [DX + d * DSTEP + 11, r.y / 3])];
+    if (c.x <= pts[0][0]) return 0;
+    for (let i = 1; i < pts.length; i++) if (c.x <= pts[i][0]) {
+      const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+      return Math.round(y0 + (y1 - y0) * (c.x - x0) / (x1 - x0));
+    }
+    return Math.round(pts[pts.length - 1][1]);
+  };
+  let deerBoxes = [];
+  let clock = 9500, speed = 1, lookAt = -1, tossed = false, overEmmy = false, emmyBox = null;
   const lit = new Set();                                       /* stacks whose star has lit */
 
   const giftAt = (gf) => [gf.landed ? gf.x0 : Math.round((gf.x0 + Math.sin(gf.age * 0.0016 + gf.ph) * 7) / 3) * 3, Math.round(gf.y / 3) * 3];
@@ -409,13 +502,13 @@ function santaRig(dark, yFrac = 0.13, groundY = () => H - 12) {
     }
   };
   const dots = (map, x0, y0, col, a = 1) => {
-    g2.globalAlpha = a;
+    g2.globalAlpha = SANTA_A * a;
     map.forEach((row, y) => [...row].forEach((ch, x) => {
       if (ch === "." || ch === "0") return;
       g2.fillStyle = typeof col === "string" ? col : col[ch];
       g2.fillRect(x0 + x * 3, y0 + y * 3, 2, 2);
     }));
-    g2.globalAlpha = 1;
+    g2.globalAlpha = SANTA_A * 1;
   };
   const stackTop = (x, self) => {                              /* the top of what has landed in this lane */
     let top = groundY(x);
@@ -436,6 +529,11 @@ function santaRig(dark, yFrac = 0.13, groundY = () => H - 12) {
 
       /* Clicks: on Emmy, a look back and a gift tossed; on a gift, it pops. */
       for (const [cx, cy] of POINTER.clicks.splice(0)) {
+        const deer = deerBoxes.findIndex((b) => b && cx >= b[0] && cx <= b[2] && cy >= b[1] && cy <= b[3]);
+        if (deer >= 0) {
+          if (hop(deer)) { const b = deerBoxes[deer]; burst((b[0] + b[2]) / 2, b[3] - 4, 6); }
+          continue;
+        }
         if (emmyBox && cx >= emmyBox[0] && cx <= emmyBox[2] && cy >= emmyBox[1] && cy <= emmyBox[3]) {
           if (lookAt < 0) { lookAt = t; tossed = false; }
           continue;
@@ -449,10 +547,14 @@ function santaRig(dark, yFrac = 0.13, groundY = () => H - 12) {
       }
 
       /* The sleigh's clock: slowed while Emmy is hovered. */
-      speed += ((overEmmy ? 0.08 : lookAt >= 0 ? 0.35 : 1) - speed) * Math.min(1, dt / 250);
+      /* Pointed at, Emmy or any of her reindeer, the sleigh stops (last frame's boxes: they are drawn below). */
+      const overDeer = deerBoxes.some((b) => POINTER.x >= b[0] && POINTER.x <= b[2] && POINTER.y >= b[1] && POINTER.y <= b[3]);
+      speed += ((overEmmy || overDeer ? 0 : lookAt >= 0 ? 0.35 : 1) - speed) * Math.min(1, dt / 250);
       clock += dt * speed;
       const ph = (clock + CYCLE - 5000) % CYCLE;
       emmyBox = null;
+      deerBoxes = [];
+      stepHops(dt);
       if (ph < FLY) {
         const k = ph / FLY, spanW = SPAN * P3;
         let sx = Math.round((-spanW - 20 + (W + spanW + 60) * k) / P3) * P3;
@@ -484,19 +586,32 @@ function santaRig(dark, yFrac = 0.13, groundY = () => H - 12) {
         const pose = look ? POSES[look] : waving ? POSES.wave[Math.floor(t / 220) & 1] : POSES.rest;
         const blink = t % 3200 < 160;                          /* Emmy blinks every few seconds */
         coverAt = [sx, sy];
-        for (const c of pose[Math.floor(t / (160 / Math.max(0.4, speed))) & 1]) {
+        const fr = Math.floor(t / (160 / Math.max(0.4, speed))) & 1;
+        /* A deer in the air holds its legs out at full stretch (the gallop frame with them flung wide). */
+        const airborne = HOP.map((r) => r.phase === "air");
+        const cells = airborne.some(Boolean)
+          ? [...pose[fr].filter((c) => c.d === undefined || !airborne[c.d]), ...[0, 1, 2].flatMap((d) => (airborne[d] ? pose[d & 1].filter((c) => c.d === d) : []))]
+          : pose[fr];
+        deerBoxes = [0, 1, 2].map((d) => {
+          const x0 = sx + (DX + d * DSTEP) * P3, y0 = sy + DY * P3 + Math.round(HOP[d].y / 3) * P3;
+          return [x0 - 4, y0 - 4, x0 + DEER_W * P3 + 4, y0 + DEER_H * P3 + 4];
+        });
+        for (const c0 of cells) {
+          const c = { ...c0, y: c0.y + lift(c0) };
           covered.add(c.x * 4096 + c.y);
           if (c.ch === "N" && Math.floor(t / 400) % 2) continue;   /* the nose blinks */
           g2.fillStyle = c.ch === "E" && blink ? SC.V : c.col;
-          g2.globalAlpha = c.ch === "N" ? 1 : 0.92;
+          g2.globalAlpha = SANTA_A * (c.ch === "N" || !dark ? 1 : 0.92);
           g2.fillRect(sx + c.x * P3, sy + c.y * P3, 2, 2);
         }
-        g2.globalAlpha = 1;
+        g2.globalAlpha = SANTA_A * 1;
+        bubbleA += ((overEmmy ? 1 : 0) - bubbleA) * Math.min(1, dt / 140);
+        if (bubbleA > 0.02) { bubble(sx, sy, SANTA_A * bubbleA); g2.globalAlpha = SANTA_A * 1; }
         if (Math.random() < dt * 0.05) sparks.push({ x: sx - 2, y: sy + 6 * P3 + (Math.random() - 0.5) * 9, age: 0, col: Math.random() < 0.7 ? "#E8B13F" : (dark ? "#FFFFFF" : "#B8C6D6") });
       } else overEmmy = false;
 
 
-      setHot(!!(overEmmy || gifts.some((g) => { const [gx, gy] = giftAt(g); return POINTER.x >= gx - 6 && POINTER.x <= gx + gw(g) + 6 && POINTER.y >= gy - 6 && POINTER.y <= gy + gh(g) + 6; })));
+      setHot(!!(overEmmy || deerBoxes.some((b) => POINTER.x >= b[0] && POINTER.x <= b[2] && POINTER.y >= b[1] && POINTER.y <= b[3]) || gifts.some((g) => { const [gx, gy] = giftAt(g); return POINTER.x >= gx - 6 && POINTER.x <= gx + gw(g) + 6 && POINTER.y >= gy - 6 && POINTER.y <= gy + gh(g) + 6; })));
 
       for (let i = gifts.length - 1; i >= 0; i--) {          /* gifts, falling, then stacking in the snow */
         const gf = gifts[i];
@@ -536,11 +651,11 @@ function santaRig(dark, yFrac = 0.13, groundY = () => H - 12) {
         const s = sparks[i];
         s.age += dt; s.x += (s.vx || 0) * dt; s.y += ((s.vy || 0) + 0.012) * dt;
         if (s.age > 1400) { sparks.splice(i, 1); continue; }
-        g2.globalAlpha = (1 - s.age / 1400) * (0.6 + 0.4 * Math.sin(s.age * 0.03));
+        g2.globalAlpha = SANTA_A * (1 - s.age / 1400) * (0.6 + 0.4 * Math.sin(s.age * 0.03));
         g2.fillStyle = s.col;
         g2.fillRect(Math.round(s.x), Math.round(s.y), 2, 2);
       }
-      g2.globalAlpha = 1;
+      g2.globalAlpha = SANTA_A * 1;
     },
   };
 }
@@ -558,11 +673,14 @@ function fireworksRig(dark) {
   const rockets = [], bits = [];
   let next = 0;
   const snap = (v) => Math.round(v / P) * P;
-  const burst = (x, y) => {
+  const burst = (x, y, room) => {
     const r = Math.random(), kind = r < 0.5 ? "peony" : r < 0.8 ? "ring" : "willow";
     const c1 = COLS[Math.floor(Math.random() * COLS.length)], c2 = Math.random() < 0.5 ? c1 : COLS[Math.floor(Math.random() * COLS.length)];
     const n = kind === "ring" ? 44 : kind === "willow" ? 64 : 84;
-    const sp = 0.2 + Math.random() * 0.1;
+    /* A burst opens about 0.75 x 320 x its speed (drag 0.985 a frame), and a willow sags a little more:
+       its speed is held down so the sparks die out before they reach the composer. */
+    let sp = 0.2 + Math.random() * 0.1;
+    if (room) sp = Math.max(0.09, Math.min(sp, room / (kind === "willow" ? 300 : 240)));
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + Math.random() * 0.15;
       const v = kind === "ring" ? sp : sp * (0.35 + 0.65 * Math.sqrt(Math.random()));
@@ -575,6 +693,8 @@ function fireworksRig(dark) {
     bits.push({ x, y, vx: 0, vy: 0, age: 0, life: 140, col: dark ? "#FFFFFF" : "#F2C14E", flash: true });
   };
   return {
+    /* Anything still in the sky: rockets going up, or sparks that have not yet gone out. */
+    busy: () => FW.left > 0 || rockets.length > 0 || bits.length > 8,
     draw(dt) {
       if (FW.left > 0) {
         FW.left -= dt;
@@ -583,7 +703,11 @@ function fireworksRig(dark) {
           const k = 1 + (Math.random() < 0.25 ? 1 : 0);
           for (let i = 0; i < k; i++) {
             const x = W * (0.12 + 0.76 * Math.random());
-            rockets.push({ x, y: H * 0.92, ty: H * (0.12 + 0.3 * Math.random()), vy: -(0.42 + Math.random() * 0.12), trail: [] });
+            /* Every burst in the sky above the composer: between a tenth of the height and well clear of it. */
+            const ceil = FW.ceil > 60 ? FW.ceil : H * 0.55;
+            const top = Math.max(24, H * 0.08), low = Math.max(top + 10, ceil - 70);
+            const ty = top + (low - top) * Math.random();
+            rockets.push({ x, y: H * 0.92, ty, room: ceil - 16 - ty, vy: -(0.42 + Math.random() * 0.12), trail: [] });
           }
           next = 380 + Math.random() * 520;
         }
@@ -599,7 +723,7 @@ function fireworksRig(dark) {
           g2.fillStyle = j ? GOLD : (dark ? "#FFFFFF" : "#8A6A2A");
           g2.fillRect(x, y, 2, 2);
         });
-        if (r.y <= r.ty) { burst(r.x, r.y); rockets.splice(i, 1); }
+        if (r.y <= r.ty) { burst(r.x, r.y, r.room); rockets.splice(i, 1); }
       }
       if (bits.length > 1200) bits.splice(0, bits.length - 1200);
       for (let i = bits.length - 1; i >= 0; i--) {            /* the burst's sparks, slowing and falling */
@@ -707,7 +831,12 @@ function mosaicMaker(sprites, pal, festive) {
       const tops = [];
       for (let x = 0; x < W; x += VP) {
         const hgt = 9 + 6 * Math.sin(x * 0.011 + 1) + 4 * Math.sin(x * 0.029 + 2) + 2 * Math.sin(x * 0.071);
-        const top = VH - Math.max(4, Math.round(hgt / VP) * VP);
+        let top = VH - Math.max(4, Math.round(hgt / VP) * VP);
+        if (HOLES.some(([a, b]) => x >= a && x < b)) { tops.push(top); continue; }   /* no bank behind the project list */
+        /* Toward the list the bank runs down in steps to nothing, a drift's slope, not a cliff: a column
+           k squares from the edge is at most k squares high (Anubhab, 2026-12-21). */
+        const near = Math.min(Infinity, ...HOLES.map(([a, b]) => (x < a ? (a - x) / VP : (x - b) / VP + 1)));
+        if (near < 12) top = Math.max(top, VH - Math.ceil(near) * VP);
         tops.push(top);
         for (let y = top; y < VH; y += VP) {
           bx.fillStyle = y === top ? (dark ? "#C9D4E0" : "#C3D1E0") : (dark ? "#E8EEF4" : "#E3EAF2");
@@ -716,7 +845,7 @@ function mosaicMaker(sprites, pal, festive) {
       }
       const VC = dark
         ? { R: "#C25A50", W: "#9C8466", Y: "#F4C24E", D: "#5A3E2C", C: "#8A6A55", S: "#EEF3F8", G: "#4E9466", T: "#8A6648" }
-        : { R: "#B5483F", W: "#D8BE96", Y: "#F2B93E", D: "#6E4C34", C: "#8A6A55", S: "#D3DEEA", G: "#3F7E57", T: "#7A5A40" };
+        : { R: "#E8342F", W: "#F4C77A", Y: "#FFC400", D: "#7A3E1A", C: "#9A5A3A", S: "#D3DEEA", G: "#16A34A", T: "#8A4E22" };   /* light: full colour */
       const HOUSE = ["......C....", "...SSSCS...", "..SSSSSSS..", ".SRRRRRRRS.", "SRRRRRRRRRS", ".WWWWWWWWW.", ".WYYWWWYYW.", ".WYYWDWYYW.", ".WWWWDWWWW."];
       const PINE = ["...S...", "..SGS..", "..GGG..", ".SGGGS.", ".GGGGG.", "SGGGGGS", "GGGGGGG", "...T...", "...T..."];
       const FIR = ["..S..", ".SGS.", ".GGG.", "SGGGS", "GGGGG", "..T.."];
@@ -733,7 +862,7 @@ function mosaicMaker(sprites, pal, festive) {
         return { wins, chim: [x0 + 6 * VP, y0] };
       };
       let x = 8, k = 0;
-      const open = (x0, w) => !CLEAR.some(([a, b]) => x0 + w > a - 6 && x0 < b + 6);   /* not behind a chip */
+      const open = (x0, w) => ![...CLEAR, ...HOLES].some(([a, b]) => x0 + w > a - 6 && x0 < b + 6);   /* not behind a chip, nor the list */
       while (x < W - 40) {
         const r = hash01(k * 7.1 + 3);
         if (r < 0.36) { if (open(x, 11 * VP)) houses.push({ ...place(HOUSE, x), ph: hash01(k * 3.3) * TAU }); x += 11 * VP; }
@@ -783,10 +912,11 @@ function mosaicMaker(sprites, pal, festive) {
       const k1x = W * (0.5 + 0.42 * Math.sin(t * 0.000037)), k1y = H * (0.5 + 0.42 * Math.cos(t * 0.000053));
       const k2x = W * (0.5 + 0.45 * Math.sin(t * 0.000047 + 2.1)), k2y = H * (0.5 + 0.4 * Math.cos(t * 0.000031 + 4.2));
       let fg = g2.createRadialGradient(k1x, k1y, 0, k1x, k1y, Math.max(W, H) * 0.5);
-      fg.addColorStop(0, `rgba(${LIME},${dark ? (festive ? 0.045 : 0.1) : 0.2})`); fg.addColorStop(1, `rgba(${LIME},0)`);
+      /* Festive light: the lime only a breath (Anubhab, 2026-12-21: too green by the corners). */
+      fg.addColorStop(0, `rgba(${LIME},${dark ? (festive ? 0.045 : 0.1) : festive ? 0.06 : 0.2})`); fg.addColorStop(1, `rgba(${LIME},0)`);
       if (!WASH) { g2.fillStyle = fg; g2.fillRect(0, 0, W, H); }
       fg = g2.createRadialGradient(k2x, k2y, 0, k2x, k2y, Math.max(W, H) * 0.42);
-      fg.addColorStop(0, `rgba(${LIME},${dark ? (festive ? 0.035 : 0.07) : 0.13})`); fg.addColorStop(1, `rgba(${LIME},0)`);
+      fg.addColorStop(0, `rgba(${LIME},${dark ? (festive ? 0.035 : 0.07) : festive ? 0.04 : 0.13})`); fg.addColorStop(1, `rgba(${LIME},0)`);
       if (!WASH) { g2.fillStyle = fg; g2.fillRect(0, 0, W, H); }
       /* dormant grid: a slow diagonal shimmer, and cells light up lime as a flow pool passes under */
       const reach1 = Math.max(W, H) * 0.5, reach2 = Math.max(W, H) * 0.42;
@@ -796,8 +926,8 @@ function mosaicMaker(sprites, pal, festive) {
         const l2 = Math.max(0, 1 - Math.hypot(px2 - k2x, py2 - k2y) / reach2);
         const lit = l1 * l1 + l2 * l2 * 0.7;
         const wave = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 0.00028 - (d.c + d.r) * 0.09 + d.n * TAU));
-        g2.globalAlpha = (dark ? 0.08 : 0.07) * wave + lit * (dark ? 0.11 : 0.1);
-        g2.fillStyle = lit > 0.22 ? (dark ? "#B5D68A" : "#7FA848") : (dark ? "#C8CDD4" : "#8F968F");
+        g2.globalAlpha = (dark ? 0.08 : 0.07) * wave + lit * (dark ? 0.11 : festive ? 0.04 : 0.1);
+        g2.fillStyle = lit > 0.22 && !(festive && !dark) ? (dark ? "#B5D68A" : "#7FA848") : (dark ? "#C8CDD4" : "#8F968F");
         g2.fillRect(px2, py2, cell, cell);
       }
       if (festive) {                                          /* the snow, then the village */
@@ -861,7 +991,11 @@ function mosaicMaker(sprites, pal, festive) {
         const dt = lastT === null ? 0 : Math.min(80, t - lastT);
         lastT = t;
         fireworks.draw(dt);                                   /* behind the sleigh, only when asked for */
-        if (santa && !REDUCED) santa.draw(t, dt);             /* Santa, now and then, across the top */
+        /* While fireworks fill the sky Emmy and her gifts fade out, and her flight waits, gone, until
+           the last sparks are out; then she fades back where she was. */
+        SANTA_A += ((fireworks.busy() ? 0 : 1) - SANTA_A) * Math.min(1, dt / 350);
+        if (santa && !REDUCED && SANTA_A > 0.02) santa.draw(t, dt); /* Santa, now and then, across the top */
+        g2.globalAlpha = 1;
       }
     };
   };
@@ -2321,6 +2455,7 @@ function start() {
   WASH = WASHED.has(v);
   document.body.dataset.wash = WASH ? "1" : "";
   document.body.dataset.v = v;
+  document.body.dataset.dark = lum(base) < 0.5 ? "1" : "";
   document.body.dataset.gl = isGL ? "1" : "";
   /* the settings panel, when a halftone is open outside the home */
   document.body.dataset.panel = v.startsWith("bloom-halftone") && window.self === window.top ? "1" : "";
