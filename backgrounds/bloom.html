@@ -747,11 +747,21 @@ function mosaicMaker(sprites, pal, festive) {
     return (t) => {
       ground(bg);
       if (festive) {                                          /* a winter sky deepening to the top edge */
-        const sky = g2.createLinearGradient(0, 0, 0, H * 0.6);
-        sky.addColorStop(0, dark ? "rgba(18,28,58,0.75)" : "rgba(176,200,232,0.6)");
-        sky.addColorStop(0.55, dark ? "rgba(18,28,58,0.3)" : "rgba(196,214,238,0.25)");
-        sky.addColorStop(1, "rgba(196,214,238,0)");
-        g2.fillStyle = sky; g2.fillRect(0, 0, W, H * 0.6);
+        /* In dark the night runs the whole height and thins slowly, so no lighter band of bare ground
+           shows under it where it used to stop (a patch on Home V1, whose scene is short). */
+        const reach = dark ? H : H * 0.6;
+        const sky = g2.createLinearGradient(0, 0, 0, reach);
+        if (dark) {
+          sky.addColorStop(0, "rgba(18,28,58,0.75)");
+          sky.addColorStop(0.35, "rgba(18,28,58,0.5)");
+          sky.addColorStop(0.7, "rgba(18,28,58,0.32)");
+          sky.addColorStop(1, "rgba(18,28,58,0.22)");
+        } else {
+          sky.addColorStop(0, "rgba(176,200,232,0.6)");
+          sky.addColorStop(0.55, "rgba(196,214,238,0.25)");
+          sky.addColorStop(1, "rgba(196,214,238,0)");
+        }
+        g2.fillStyle = sky; g2.fillRect(0, 0, W, reach);
         for (const s of stars) {                            /* each twinkles on its own beat */
           if (santa && santa.covers(s.x, s.y)) continue;    /* none through the sleigh's gaps */
           const tw = 0.5 + 0.5 * Math.sin(t * s.sp + s.ph);
@@ -773,10 +783,10 @@ function mosaicMaker(sprites, pal, festive) {
       const k1x = W * (0.5 + 0.42 * Math.sin(t * 0.000037)), k1y = H * (0.5 + 0.42 * Math.cos(t * 0.000053));
       const k2x = W * (0.5 + 0.45 * Math.sin(t * 0.000047 + 2.1)), k2y = H * (0.5 + 0.4 * Math.cos(t * 0.000031 + 4.2));
       let fg = g2.createRadialGradient(k1x, k1y, 0, k1x, k1y, Math.max(W, H) * 0.5);
-      fg.addColorStop(0, `rgba(${LIME},${dark ? 0.1 : 0.2})`); fg.addColorStop(1, `rgba(${LIME},0)`);
+      fg.addColorStop(0, `rgba(${LIME},${dark ? (festive ? 0.045 : 0.1) : 0.2})`); fg.addColorStop(1, `rgba(${LIME},0)`);
       if (!WASH) { g2.fillStyle = fg; g2.fillRect(0, 0, W, H); }
       fg = g2.createRadialGradient(k2x, k2y, 0, k2x, k2y, Math.max(W, H) * 0.42);
-      fg.addColorStop(0, `rgba(${LIME},${dark ? 0.07 : 0.13})`); fg.addColorStop(1, `rgba(${LIME},0)`);
+      fg.addColorStop(0, `rgba(${LIME},${dark ? (festive ? 0.035 : 0.07) : 0.13})`); fg.addColorStop(1, `rgba(${LIME},0)`);
       if (!WASH) { g2.fillStyle = fg; g2.fillRect(0, 0, W, H); }
       /* dormant grid: a slow diagonal shimmer, and cells light up lime as a flow pool passes under */
       const reach1 = Math.max(W, H) * 0.5, reach2 = Math.max(W, H) * 0.42;
