@@ -1,0 +1,2363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emergent home — bloom backgrounds</title>
+<!--
+  The bloom backgrounds (Deepak, 2026-12-02): the organic dissolving into the digital, kept quiet —
+  one small corner-scale motif, two or three colors, slow transitions, on the page's own ground.
+  From a mood board: Yuni Yoshida's pixelated flower, "text to flower", The Economist's data-dot
+  plant, a claymation flower wall, Florale's macro blur.
+
+  Like sky-clouds.html, a page of its own, drawn by Sky.tsx in an iframe. The hash names the
+  background and the page's ground: #bloom-pixel&base=fafafa. Changing the hash switches in place.
+    bloom-pixel         — a small daisy of flat pixel swatches in the wind, squares blowing loose.
+    bloom-festive-pixel — Festive Mosaic's scene in Pixel Bloom's wind: sky, village, tree, robins.
+    bloom-flow          — the FLOW poster: a ribbon of fine grain moving like smoke, framing the hero.
+    bloom-temple        — an isometric temple of fine vertical strands, dissolving upward into dust.
+    bloom-blur          — a barely-there macro wash of sage and lime under light grain.
+    bloom-bots / -night — a crew of pixel robots at work along the rails; the night shift by lamplight.
+    bloom-ascii         — a flower drawn in glyphs on the right rail, rendered in by a cursor sweep.
+    bloom-streak        — Brand Streak Soft: brand-green streaks in five soft bands, clear paper between.
+    bloom-stretch       — small bots racing along lanes, each smearing its back edge into a slit-scan trail.
+    bloom-walker        — a figure of squares striding, trailed by dissolving echoes of itself.
+    bloom-halftone-spot — a halftone dot shader in warm ink.
+  And the surface mosaics: the whole canvas is a dormant pixel grid, barely shimmering; now and
+  then a few cells wake and form a small themed element away from the hero, hold a while, and
+  dissolve. Seasonal packs:
+    bloom-mosaic-festive — holly, snowflake, gift, star and more, under a winter sky over a village.
+    bloom-mosaic-launch  — rocket, ringed planet, satellite, crescent, far stars.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+  #stage, #glstage { position: fixed; inset: 0; display: block; width: 100vw; height: 100vh; z-index: 1; }
+  #glstage { display: none; }
+  body[data-gl="1"] #stage { display: none; }
+  body[data-gl="1"] #glstage { display: block; }
+  /* the halftone settings, only when the page is opened on its own */
+  .hpanel {
+    position: fixed; right: 14px; bottom: 14px; z-index: 10; display: none;
+    width: 216px; padding: 12px 14px; border-radius: 14px;
+    background: rgba(255,255,255,0.92); backdrop-filter: blur(10px);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.08), 0 10px 30px rgba(0,0,0,0.14);
+    font: 500 11px/1.4 'IBM Plex Mono', monospace; color: #3A3A3A;
+  }
+  body[data-panel="1"] .hpanel { display: block; }
+  .hpanel label { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 7px 0; }
+  .hpanel input[type="range"] { width: 110px; accent-color: #0F0F0F; }
+  .hpanel select { font: inherit; }
+  .hpanel b { font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; font-size: 10px; color: #8A8A8A; }
+  .cssbg { position: fixed; inset: 0; display: none; z-index: 0; }
+  /* Bloom Blur on its own, and as the ground under the bloom effects (data-wash) */
+  body[data-v="bloom-blur"] .cssbg, body[data-wash="1"] .cssbg { display: block; }
+  body[data-v="bloom-blur"] #stage { display: none; }
+  .cssbg .wash {
+    position: absolute; inset: -10%;
+    background:
+      radial-gradient(46% 56% at 80% 88%, rgba(214,251,164,0.30), rgba(214,251,164,0) 70%),
+      radial-gradient(50% 60% at 14% 16%, rgba(203,206,180,0.22), rgba(203,206,180,0) 72%),
+      radial-gradient(42% 52% at 30% 92%, rgba(219,215,229,0.16), rgba(219,215,229,0) 70%);
+    animation: washdrift 48s ease-in-out infinite alternate;
+  }
+  @keyframes washdrift { from { transform: translate(-0.8%, -0.5%); } to { transform: translate(0.8%, 0.5%); } }
+  .cssbg .grain {
+    position: absolute; inset: 0; opacity: 0.07; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  @media (prefers-reduced-motion: reduce) { .cssbg .wash { animation: none; } }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<canvas id="glstage"></canvas>
+<div class="cssbg" aria-hidden="true"><div class="wash"></div><div class="grain"></div></div>
+
+<div class="hpanel" id="hpanel">
+  <b>Halftone</b>
+  <label>Pitch <input type="range" id="hp-pitch" min="5" max="30" step="1"></label>
+  <label>Speed <input type="range" id="hp-speed" min="0" max="3" step="0.05"></label>
+  <label>Contrast <input type="range" id="hp-contrast" min="0.4" max="3" step="0.05"></label>
+  <label>Dot size <input type="range" id="hp-size" min="0.3" max="1.5" step="0.05"></label>
+  <label>Angle <input type="range" id="hp-angle" min="0" max="90" step="1"></label>
+  <label>Shape <select id="hp-shape"><option value="0">Dots</option><option value="1">Squares</option><option value="2">Lines</option></select></label>
+  <label>Invert <input type="checkbox" id="hp-invert"></label>
+</div>
+
+<script>
+/* ---------------- hash: #bloom-pixel&base=fafafa ---------------- */
+function readHash() {
+  const parts = location.hash.slice(1).split("&");
+  const id = parts[0] || "bloom-pixel";
+  let base = "fafaf8", paused = false;
+  for (const p of parts.slice(1)) {
+    const [k, v] = p.split("=");
+    if (k === "base" && /^[0-9a-fA-F]{6}$/.test(v || "")) base = v.toLowerCase();
+    if (k === "paused" && v === "1") paused = true;
+  }
+  return { id, base, paused };
+}
+function lum(hex) {
+  return (0.299 * parseInt(hex.slice(0, 2), 16) + 0.587 * parseInt(hex.slice(2, 4), 16) + 0.114 * parseInt(hex.slice(4, 6), 16)) / 255;
+}
+
+/* ---------------- shared ---------------- */
+const cv = document.getElementById("stage"), g2 = cv.getContext("2d");
+let W = 0, H = 0, DPR = 1;
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function sizeCanvas() {
+  DPR = Math.min(1.5, devicePixelRatio || 1);   /* past 1.5 the fill cost outruns what the eye gains here */
+  W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR;
+  g2.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+function hash01(i) { let x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+const TAU = Math.PI * 2;
+
+/* Parametric daisy sampled on a grid. kind: petal|core|stem|leaf */
+function sampleFlower(cell, cxp, cyp, petalLen, petals, stemLen) {
+  const cells = [], coreR = petalLen * 0.24;
+  for (let y = cyp - petalLen * 1.25; y < cyp + petalLen * 1.25; y += cell)
+    for (let x = cxp - petalLen * 1.25; x < cxp + petalLen * 1.25; x += cell) {
+      const dx = x - cxp, dy = y - cyp, r = Math.hypot(dx, dy), th = Math.atan2(dy, dx);
+      if (r < coreR) { cells.push({ x, y, kind: "core" }); continue; }
+      const lobe = Math.pow(Math.abs(Math.cos(petals / 2 * th)), 0.55);
+      if (r < petalLen * (0.3 + 0.75 * lobe)) cells.push({ x, y, kind: "petal" });
+    }
+  for (let y = cyp + coreR; y < cyp + stemLen; y += cell) {
+    const t = (y - cyp) / stemLen;
+    const sx = cxp + petalLen * 0.5 * t * t;
+    cells.push({ x: sx, y, kind: "stem" });
+    const lt = (t - 0.45) / 0.22;
+    if (lt > 0 && lt < 1) {
+      const w = Math.sin(lt * Math.PI) * petalLen * 0.55;
+      for (let x = sx - w; x < sx; x += cell) cells.push({ x, y, kind: "leaf" });
+    }
+  }
+  return cells;
+}
+
+/* ---------------- surface mosaic ----------------
+   The whole canvas as a dormant pixel grid: ~140 cells barely shimmer; 3 motifs at a time wake
+   cell-by-cell outside the hero's zone, hold, and dissolve. Sprites are tiny char maps; each
+   char's palette is [on-light, on-dark]. */
+const FESTIVE_PAL = {
+  G: ["#4FA86B", "#5FB57A"], R: ["#E85D5D", "#E06666"], Y: ["#F0B429", "#E8B13F"],
+  B: ["#7FA8D9", "#8FB0D9"], T: ["#B98A5E", "#A87F5C"],
+  P: ["#F2B8B8", "#F4C8C8"], W: ["#D8D2C8", "#F2EEE8"],
+};
+const FESTIVE = [
+  { map: ["GG..GG", "GGGGGG", ".GRRG.", "..RR.."] },                                  /* holly */
+  { map: ["B..B..B", ".B.B.B.", "..BBB..", "BB.B.BB", "..BBB..", ".B.B.B.", "B..B..B"] }, /* snowflake */
+  { map: ["...Y...", "..GGG..", ".GGGGG.", "..GGG..", ".GGGGG.", "GGGGGGG", "...T..."] }, /* tree */
+  { map: ["..Y..", "RRYRR", "YYYYY", "RRYRR", "RRYRR"] },                             /* gift */
+  { map: ["..Y..", ".YYY.", "YYYYY", ".Y.Y.", "Y...Y"] },                             /* star */
+  { map: ["..Y..", "..Y..", ".RRR.", "RRRRR", "RRRRR", ".RRR."] },                    /* bauble */
+  { map: [".RPR.", "P...P", "R....", "P....", "R....", "P...."] },                    /* candy cane */
+  { map: ["..R..", ".YYY.", ".YYY.", "YYYYY", "YYYYY", "..Y.."] },                    /* bell */
+  { map: ["WWW..", "RRR..", "RRR..", "RRRR.", ".RRRR"] },                             /* stocking */
+  { map: ["..T..", ".TTT.", "TTWTT", ".TWT.", ".T.T."] },                             /* gingerbread */
+];
+const LAUNCH_PAL = {
+  S: ["#8FA0B5", "#9FACBE"], W: ["#7FB8E8", "#8FBEE4"], F: ["#F09440", "#E89448"],
+  L: ["#5E8FD1", "#6F9AD1"], P: ["#8FC945", "#92C455"], R: ["#C4B698", "#B5AB92"],
+  M: ["#D1C9AE", "#C2BBA6"], s: ["#9FB2C8", "#A5B4C6"],
+};
+const LAUNCH = [
+  { map: ["..S..", ".SSS.", ".SWS.", ".SSS.", ".SSS.", "S.S.S", ".FFF.", "..F.."] },  /* rocket */
+  { map: ["..PPP..", ".PPPPP.", "RRRRRRR", ".PPPPP.", "..PPP.."] },                   /* ringed planet */
+  { map: ["LLL.S.LLL", "LLLSSSLLL", "LLL.S.LLL"] },                                   /* satellite */
+  { map: ["..MM.", ".MM..", ".MM..", ".MM..", "..MM."] },                             /* crescent */
+  { map: ["....FF", ".s.FFF", "s..FF.", ".s...."] },                                  /* comet */
+  { map: ["..S..", ".SSS.", "SWSWS", "SSSSS", ".F.F."] },                             /* capsule */
+];
+/* A hex color, shifted a touch lighter or darker: the hand-cut swatch feel. */
+function shade(hex, k) {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = (v) => Math.max(0, Math.min(255, Math.round(v * k)));
+  return `rgb(${ch(n >> 16)},${ch((n >> 8) & 255)},${ch(n & 255)})`;
+}
+/* The effects Deepak kept stand on Bloom Blur's wash: for them the canvas clears to show the
+   CSS wash beneath instead of painting the page colour over it. */
+const WASHED = new Set(["bloom-pixel", "bloom-mosaic-festive", "bloom-festive-pixel"]);
+let WASH = false;
+function ground(bg) {
+  if (WASH) g2.clearRect(0, 0, W, H);
+  else { g2.fillStyle = bg; g2.fillRect(0, 0, W, H); }
+}
+/* ---------------- Emmy's sleigh ----------------
+   The sleigh, shared by the festive backgrounds: Emmy in Santa's place, drawn here in code as
+   pixels (no image): her white helmet with its ear pods, the dark green screen of her face and
+   two green eyes that blink now and then, a Santa hat on top. Three reindeer in harness gallop on
+   two frames, Rudolph's nose blinking, 2px squares on a 3px pitch. Every ~28s (the first ~5s in)
+   it crosses the sky at `yFrac` of the height, leaving a trail of gold sparks drifting down. On
+   each pass she drops two gifts, one over each side rail (never over the cards): they fall
+   slowly, swaying, land in the snow at `groundY(x)`, rest a while, and fade. */
+/* ---------------- the page's pointer ----------------
+   The scene is a background and never takes a click itself: the page around it (festive.tsx) sends
+   in where its pointer is, its clicks on empty space (never on the page's own buttons and fields).
+   The scene tells it back when the pointer is
+   over something it can click (Emmy, a gift), so the page shows a hand. */
+const POINTER = { x: -1e4, y: -1e4, clicks: [] };
+let CLEAR = [];
+/* Fireworks asked for by the page (its Start Fireworks, or New Year's midnight): how long they keep coming, in ms. */
+const FW = { left: 0 };
+addEventListener("message", (e) => {
+  const m = e.data;
+  if (!m || m.festive !== 1) return;
+  if (m.type === "move" || m.type === "down") { POINTER.x = m.x; POINTER.y = m.y; }
+  if (m.type === "down") POINTER.clicks.push([m.x, m.y]);
+  /* Stretches of the floor the page keeps clear (V1's starter chips stand there): the snowbank runs
+     under them, but no house or tree is put up behind one. */
+  if (m.type === "fireworks") FW.left = Math.max(FW.left, m.ms || 12000);
+  if (m.type === "clear") {
+    const key = JSON.stringify(m.spans);
+    if (key !== JSON.stringify(CLEAR)) { CLEAR = m.spans; if (typeof start === "function") start(); }
+  }
+});
+let HOT = false;
+function setHot(h) {
+  if (h === HOT) return;
+  HOT = h;
+  if (parent !== window) parent.postMessage({ festive: 1, type: "hot", hot: h }, "*");
+}
+
+function santaRig(dark, yFrac = 0.13, groundY = () => H - 12) {
+  /*
+    Emmy, side-on and facing the way she flies (right), her head sitting straight,
+    drawn from shapes in code and sampled onto the scene's pixel grid, so she stays pixel art at any
+    tilt. Her helmet with its edge (O), the ear pod on its side (A, P its centre), the dark screen of
+    her face (V) with two green eyes (E) that blink, a Santa hat (R, W); her body, an arm out with
+    its hand (D) on the reins, and a leg with its foot (D) up on the sleigh's front. The sleigh is
+    red (S) with gold rails and runners (Y). One design unit is `EMMY_S` of a pixel.
+  */
+  const TILT = 0, EMMY_S = 1.55;                                         /* her head sits straight */
+  const rot = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+  const ell = (x, y, cx, cy, rx, ry) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
+  const rrect = (x, y, x0, y0, x1, y1, r) => {
+    if (x < x0 || x > x1 || y < y0 || y > y1) return false;
+    const cx = Math.max(x0 + r, Math.min(x1 - r, x)), cy = Math.max(y0 + r, Math.min(y1 - r, y));
+    return (x - cx) ** 2 + (y - cy) ** 2 <= r * r;
+  };
+  const capsule = (x, y, ax, ay, bx, by, r) => {
+    const dx = bx - ax, dy = by - ay, k = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
+    return (x - ax - dx * k) ** 2 + (y - ay - dy * k) ** 2 <= r * r;
+  };
+  const tri = (x, y, a, b, c) => {
+    const side = (p, q) => (x - q[0]) * (p[1] - q[1]) - (p[0] - q[0]) * (y - q[1]);
+    const d1 = side(a, b), d2 = side(b, c), d3 = side(c, a);
+    return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+  };
+  /* The head, in its own frame: centred, the face to +x, the neck at (0, 4.4). */
+  const helmet = (x, y) => Math.abs(x / 5.2) ** 2.6 + Math.abs(y / 4.6) ** 2.6 <= 1;
+  /* LOOK turns her face back over her shoulder: the screen, eyes and ear mirrored about the helmet's
+     middle, the hat still trailing behind. */
+  let LOOK = false;
+  const headAt = (x0, y) => {
+    let x = x0;
+    if (ell(x, y, -7.3, -8.7, 1.15, 1.15)) return "W";                                    /* the hat's pom-pom */
+    if (rrect(x, y, -4.9, -5.3, 4.3, -3.7, 0.7)) return "W";                              /* its white band */
+    if (tri(x, y, [-4.7, -4.6], [3.9, -4.6], [-6.9, -8.3])) return "R";                    /* the hat, flopping back */
+    if (!helmet(x, y)) return null;
+    if (LOOK) x = -x;
+    if (rrect(x, y, -0.6, -2.9, 4.6, 2.7, 1.5)) {                                         /* the screen of her face */
+      if (ell(x, y, 1.2, -0.2, 0.85, 1.35) || ell(x, y, 3.4, -0.2, 0.65, 1.3)) return "E"; /* the eyes, the far one foreshortened */
+      return "V";
+    }
+    if (ell(x, y, -2.6, 0.3, 0.75, 0.9)) return "P";                                      /* the ear pod, its centre */
+    if (ell(x, y, -2.6, 0.3, 1.6, 1.85)) return "A";
+    const e = 0.75;
+    x = x0;
+    if (!helmet(x + e, y) || !helmet(x - e, y) || !helmet(x, y + e) || !helmet(x, y - e)) return "O";
+    return "H";
+  };
+  /* Her body and the sleigh, in the neck's frame (unturned): a white part edged where it meets the air. */
+  const torso = (x, y) => rrect(x, y, -3.3, 0, 2.6, 5.6, 1.9);
+  /* Where her hand is: on the reins, or up in a wave (two beats of it). */
+  let HANDP = [6.2, 2.25];
+  const arm = (x, y) => capsule(x, y, 0.6, 1.5, HANDP[0] - 0.8, HANDP[1], 0.95);
+  const thigh = (x, y) => capsule(x, y, 0.4, 4.7, 4.7, 5.0, 1.15);
+  const shin = (x, y) => capsule(x, y, 4.7, 5.0, 5.3, 7.3, 0.95);
+  const whitePart = (f, x, y) => {
+    if (!f(x, y)) return null;
+    const e = 0.75;
+    return !f(x + e, y) || !f(x - e, y) || !f(x, y + e) || !f(x, y - e) ? "O" : "H";
+  };
+  const NECK = [0, 4.4];
+  const emmyAt = (x, y) => {
+    if (ell(x, y, HANDP[0], HANDP[1], 1.15, 1.15)) return "D";                            /* her hand */
+    if (rrect(x, y, 4.4, 7.1, 7.8, 8.8, 0.7)) return "D";                                  /* her foot on the sleigh's front */
+    const [lx, ly] = rot(x, y, TILT);                                                     /* into the head's frame */
+    const hd = headAt(lx + NECK[0], ly - NECK[1]);
+    if (hd) return hd;
+    if (y >= 3.7 && y <= 4.6 && x >= -7.2 && x <= 4.6) return "Y";                        /* the sleigh's top rail */
+    if (rrect(x, y, -7.2, 3.7, 4.6, 8.4, 1.3)) return "S";                                /* its red side */
+    if (y >= 9.5 && y <= 10.4 && x >= -7.4 && x <= 8.2) return "Y";                        /* the runner */
+    if ((Math.abs(x + 5.6) < 0.5 || Math.abs(x - 2.6) < 0.5) && y > 8.4 && y < 9.5) return "Y"; /* its struts */
+    const ring = Math.hypot(x - 8.2, y - 8.5);
+    if (ring > 0.9 && ring < 1.9 && (y < 8.5 || x > 8.2)) return "Y";                     /* its front curl */
+    return whitePart(shin, x, y) || whitePart(arm, x, y) || whitePart(thigh, x, y) || whitePart(torso, x, y);
+  };
+  const cellsFor = (hand, look = false) => {
+    HANDP = hand; LOOK = look;
+    const out = [];
+    for (let j = Math.floor(-15 * EMMY_S); j <= Math.ceil(11 * EMMY_S); j++)
+      for (let i = Math.floor(-11 * EMMY_S); i <= Math.ceil(12 * EMMY_S); i++) {
+        const ch = emmyAt(i / EMMY_S, j / EMMY_S);
+        if (ch) out.push({ x: i, y: j, ch });
+      }
+    return out;
+  };
+  const EMMY_CELLS = cellsFor([6.2, 2.25]);
+  const WAVES = [cellsFor([6.6, -3.6]), cellsFor([7.6, -1.6])];                          /* her arm up, waving */
+  const LOOKS = [cellsFor([6.2, 2.25], true), cellsFor([-6.4, 2.2], true)];               /* looking back; reaching back with a gift */
+  LOOK = false;
+  const minX = Math.min(...EMMY_CELLS.map((c) => c.x)), minY = Math.min(...EMMY_CELLS.map((c) => c.y), ...WAVES.flat().map((c) => c.y), ...LOOKS.flat().map((c) => c.y));
+  for (const c of [...EMMY_CELLS, ...WAVES.flat(), ...LOOKS.flat()]) { c.x -= minX; c.y -= minY; }
+  const EMMY_W = Math.max(...EMMY_CELLS.map((c) => c.x)) + 1;
+  const RUNNER = Math.max(...EMMY_CELLS.map((c) => c.y));                                  /* the sleigh's lowest row */
+  const HAND = (() => { const h = EMMY_CELLS.filter((c) => c.ch === "D" && c.y < RUNNER - 4); return { x: Math.max(...h.map((c) => c.x)), y: Math.round(h.reduce((a, c) => a + c.y, 0) / h.length) }; })();
+  /*
+    The reindeer, side-on and running right, one square of the map to a pixel: branching antlers (a),
+    the head with its eye (e) and snout, a dark nose (n, Rudolph's red and blinking on the lead deer),
+    a coat (T) with a pale chest and belly (L), a white tail flick (w), and legs with dark hooves (k)
+    in two gallop frames, stretched out and gathered under.
+  */
+  const DEER_BODY = [
+    "...........a...a..",
+    "..........a.a.a.a.",
+    "...........aa.aa..",
+    "............aaa...",
+    "............TTT...",
+    "...........TTeTT..",
+    "............TTTTTn",
+    "............TTT...",
+    "...........TTT....",
+    ".w.......LTTT.....",
+    "..TTTTTTTTTTT.....",
+    "..TTTTTTTTTTL.....",
+    "...LLLLLLLLL......",
+  ];
+  const DEER_LEGS = [
+    ["..T.........T.....", ".T...........T....", "k.............k..."],
+    ["....T......T......", "....T.....T.......", "...kk....kk......."],
+  ];
+  const DEER_W = 18, DEER_H = DEER_BODY.length + 3, DSTEP = DEER_W + 2;
+  const DY = RUNNER - DEER_H + 1, DX = EMMY_W + 3;                                        /* they run level with the runner */
+  const SPAN = DX + 2 * DSTEP + DEER_W;
+  const SC = {
+    R: "#E04848", W: dark ? "#F4F0EA" : "#EDE8E0", Y: "#E8B13F", S: dark ? "#D25454" : "#C63E3E",
+    H: dark ? "#F2F3F0" : "#ECEEEA", O: dark ? "#B9BDB6" : "#8A8F88", A: dark ? "#BFC3BC" : "#A9AEA6", P: dark ? "#8D928B" : "#7C817A",
+    V: "#1D2A22", E: "#6EF08F", D: dark ? "#9EA39C" : "#4F5550",
+    T: dark ? "#B4855C" : "#8E6040", L: dark ? "#D6B48C" : "#C49A70", a: dark ? "#E2C59C" : "#B8925F",
+    e: "#2A1E16", n: dark ? "#2A1E16" : "#33241A", w: dark ? "#F4F0EA" : "#F7F3EC", k: dark ? "#6A5444" : "#4A372A",
+    K: dark ? "#C8C4BC" : "#4A4842", N: "#FF4B4B",
+  };
+  const framesFor = (emmy, held) => [0, 1].map((fr) => {
+    const cells = emmy.map((c) => ({ ...c }));
+    for (let d = 0; d < 3; d++) {
+      const dx = DX + d * DSTEP;
+      [...DEER_BODY, ...DEER_LEGS[(fr + d) & 1]].forEach((row, y) => [...row].forEach((ch, x) => {
+        if (ch === ".") return;
+        cells.push({ x: dx + x, y: DY + y, ch: ch === "n" && d === 2 ? "N" : ch });         /* the lead deer is Rudolph */
+      }));
+      for (let x = (d ? dx - 5 : EMMY_W); x < dx + 3; x++) cells.push({ x, y: DY + 10, ch: "K" });   /* the harness, along their backs */
+    }
+    /* The reins: from her hand to the first reindeer's collar, sagging a little between; while she
+       waves they are tied off at the sleigh's front. */
+    const [rx0, ry0, rx1, ry1] = held ? [HAND.x + 1, HAND.y, DX + 11, DY + 9] : [EMMY_W - 2, RUNNER - 5, DX + 11, DY + 9];
+    for (let x = rx0; x < rx1; x++) {
+      const k = (x - rx0) / (rx1 - rx0);
+      cells.push({ x, y: Math.round(ry0 + (ry1 - ry0) * k + Math.sin(Math.PI * k) * 1.5), ch: "K" });
+    }
+    return cells.map((c) => ({ ...c, col: SC[c.ch] }));
+  });
+  const POSES = { rest: framesFor(EMMY_CELLS, true), wave: [framesFor(WAVES[0], false), framesFor(WAVES[1], false)], look: framesFor(LOOKS[0], true), toss: framesFor(LOOKS[1], false) };
+  const sparks = [], gifts = [];
+  const GIFT = [".Y.Y.", "..Y..", "BBYBB", "BBYBB", "BBYBB"];
+  const BOXES = dark ? [["#E46A6A", "#F2D27A"], ["#7FA2E6", "#F4F0EA"], ["#62B57A", "#F2D27A"]] : [["#D94A4A", "#E8B13F"], ["#5B86D6", "#E9EEF4"], ["#4E9A5E", "#E8B13F"]];
+  const GW = 5 * 3, GH = 5 * 3;                                /* a gift's box, in pixels */
+  /* The one she tosses to you is bigger than the rest: a wide box, a ribbon both ways, a big bow. */
+  const BIG = ["..YY.YY..", "...YYY...", "BBBBYBBBB", "BBBBYBBBB", "YYYYYYYYY", "BBBBYBBBB", "BBBBYBBBB", "BBBBYBBBB"];
+  const gw = (g) => (g.map || GIFT)[0].length * 3, gh = (g) => (g.map || GIFT).length * 3;
+  /* Gifts land in lanes a gift wide, so they stack on one another where they come down together. */
+  const LANE = 18;
+  const lane = (x) => Math.round(x / LANE) * LANE;
+  const STAR5 = ["..Y..", ".YYY.", "YYYYY", ".Y.Y.", "Y...Y"];
+  const TOWER = 4;                                             /* gifts in a stack before its star lights */
+  let pass = -1, drops = [], prevSx = null;
+  /* The grid squares the sleigh covered last frame, so the sky's stars behind it can stay hidden:
+     its squares have 1px gaps, and a star twinkling through them read as a dot blinking on a deer. */
+  let covered = new Set(), coverAt = [0, 0];
+  /* The flight runs on its own clock, so hovering Emmy can slow it; a click has her look back and toss a gift. */
+  let clock = 0, speed = 1, lookAt = -1, tossed = false, overEmmy = false, emmyBox = null;
+  const lit = new Set();                                       /* stacks whose star has lit */
+
+  const giftAt = (gf) => [gf.landed ? gf.x0 : Math.round((gf.x0 + Math.sin(gf.age * 0.0016 + gf.ph) * 7) / 3) * 3, Math.round(gf.y / 3) * 3];
+  const newGift = (x, y, extra = {}) => {
+    const [body, ribbon] = BOXES[Math.floor(Math.random() * BOXES.length)];
+    gifts.push({ x0: x, y, body, ribbon, ph: Math.random() * TAU, age: 0, landed: 0, ...extra });
+  };
+  const burst = (x, y, n, gold = true) => {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * TAU, v = 0.04 + Math.random() * 0.08;
+      sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.03, age: 0, col: gold && Math.random() < 0.75 ? "#E8B13F" : (dark ? "#FFFFFF" : "#B8C6D6") });
+    }
+  };
+  const dots = (map, x0, y0, col, a = 1) => {
+    g2.globalAlpha = a;
+    map.forEach((row, y) => [...row].forEach((ch, x) => {
+      if (ch === "." || ch === "0") return;
+      g2.fillStyle = typeof col === "string" ? col : col[ch];
+      g2.fillRect(x0 + x * 3, y0 + y * 3, 2, 2);
+    }));
+    g2.globalAlpha = 1;
+  };
+  const stackTop = (x, self) => {                              /* the top of what has landed in this lane */
+    let top = groundY(x);
+    for (const g of gifts) if (g !== self && g.landed && Math.abs(g.x0 - x) < LANE / 2) top = Math.min(top, g.y);
+    return top;
+  };
+
+  return {
+    covers(x, y) {
+      if (!covered.size) return false;
+      const cx = Math.round((x - coverAt[0]) / 3), cy = Math.round((y - coverAt[1]) / 3);
+      for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) if (covered.has((cx + i) * 4096 + cy + j)) return true;
+      return false;
+    },
+    draw(t, dt) {
+      covered = new Set();
+      const CYCLE = 28000, FLY = 9000, P3 = 3;
+
+      /* Clicks: on Emmy, a look back and a gift tossed; on a gift, it pops. */
+      for (const [cx, cy] of POINTER.clicks.splice(0)) {
+        if (emmyBox && cx >= emmyBox[0] && cx <= emmyBox[2] && cy >= emmyBox[1] && cy <= emmyBox[3]) {
+          if (lookAt < 0) { lookAt = t; tossed = false; }
+          continue;
+        }
+        const hit = gifts.find((g) => { const [gx, gy] = giftAt(g); return cx >= gx - 6 && cx <= gx + gw(g) + 6 && cy >= gy - 6 && cy <= gy + gh(g) + 6; });
+        if (hit) {                                          /* a gift clicked pops in a burst of sparkle */
+          const [gx, gy] = giftAt(hit);
+          burst(gx + gw(hit) / 2, gy + gh(hit) / 2, 18);
+          gifts.splice(gifts.indexOf(hit), 1);
+        }
+      }
+
+      /* The sleigh's clock: slowed while Emmy is hovered. */
+      speed += ((overEmmy ? 0.08 : lookAt >= 0 ? 0.35 : 1) - speed) * Math.min(1, dt / 250);
+      clock += dt * speed;
+      const ph = (clock + CYCLE - 5000) % CYCLE;
+      emmyBox = null;
+      if (ph < FLY) {
+        const k = ph / FLY, spanW = SPAN * P3;
+        let sx = Math.round((-spanW - 20 + (W + spanW + 60) * k) / P3) * P3;
+        let sy = Math.round((H * yFrac + Math.sin(k * TAU * 1.5) * 10 - 8 * Math.sin(Math.PI * k)) / P3) * P3;
+        /* On a click she looks back over her shoulder, reaches behind and tosses a gift your way. */
+        let look = null;
+        if (lookAt >= 0) {
+          const e = t - lookAt;
+          look = e < 450 ? "look" : e < 1100 ? "toss" : e < 1800 ? "look" : null;
+          if (e >= 700 && !tossed) {
+            tossed = true;
+            newGift(sx - 2 * P3, sy + 4 * P3, { vx: -0.09, vy: -0.16, map: BIG });
+            burst(sx, sy + 6 * P3, 8);
+          }
+          if (e >= 1800) lookAt = -1;
+        }
+        const ci = Math.floor((clock + CYCLE - 5000) / CYCLE);
+        if (ci !== pass) {                                  /* a new pass: where its two gifts drop */
+          pass = ci; prevSx = null;
+          const nudge = () => [-1, 0, 0, 1][Math.floor(Math.random() * 4)] * LANE;
+          drops = [lane(W * 0.11) + nudge(), lane(W * 0.86) + nudge()];
+        }
+        if (prevSx !== null)
+          for (const dx of drops) if (prevSx < dx && sx >= dx) newGift(dx, sy + (RUNNER - 2) * P3, { lane: dx });
+        prevSx = sx;
+        emmyBox = [sx - 6, sy - 6, sx + EMMY_W * P3 + 6, sy + (RUNNER + 1) * P3 + 6];
+        overEmmy = POINTER.x >= emmyBox[0] && POINTER.x <= emmyBox[2] && POINTER.y >= emmyBox[1] && POINTER.y <= emmyBox[3];
+        const waving = overEmmy;
+        const pose = look ? POSES[look] : waving ? POSES.wave[Math.floor(t / 220) & 1] : POSES.rest;
+        const blink = t % 3200 < 160;                          /* Emmy blinks every few seconds */
+        coverAt = [sx, sy];
+        for (const c of pose[Math.floor(t / (160 / Math.max(0.4, speed))) & 1]) {
+          covered.add(c.x * 4096 + c.y);
+          if (c.ch === "N" && Math.floor(t / 400) % 2) continue;   /* the nose blinks */
+          g2.fillStyle = c.ch === "E" && blink ? SC.V : c.col;
+          g2.globalAlpha = c.ch === "N" ? 1 : 0.92;
+          g2.fillRect(sx + c.x * P3, sy + c.y * P3, 2, 2);
+        }
+        g2.globalAlpha = 1;
+        if (Math.random() < dt * 0.05) sparks.push({ x: sx - 2, y: sy + 6 * P3 + (Math.random() - 0.5) * 9, age: 0, col: Math.random() < 0.7 ? "#E8B13F" : (dark ? "#FFFFFF" : "#B8C6D6") });
+      } else overEmmy = false;
+
+
+      setHot(!!(overEmmy || gifts.some((g) => { const [gx, gy] = giftAt(g); return POINTER.x >= gx - 6 && POINTER.x <= gx + gw(g) + 6 && POINTER.y >= gy - 6 && POINTER.y <= gy + gh(g) + 6; })));
+
+      for (let i = gifts.length - 1; i >= 0; i--) {          /* gifts, falling, then stacking in the snow */
+        const gf = gifts[i];
+        gf.age += dt;
+        let [x, y] = giftAt(gf);
+        const a = Math.min(1, gf.age / 300);
+        if (!gf.landed) {
+          if (gf.vx !== undefined) {                       /* a tossed gift: up and back, then settling into the usual drift */
+            gf.x0 += gf.vx * dt; gf.vx *= Math.pow(0.997, dt);
+            gf.vy = Math.min(0.045, gf.vy + 0.0005 * dt);
+          }
+          gf.y += dt * (gf.vy || 0.045);
+          y = Math.round(gf.y / P3) * P3;
+          const l = lane(x), floor = stackTop(l, gf) - gh(gf);
+          if (gf.y >= floor) {
+            gf.y = floor; gf.landed = gf.age; gf.x0 = l;
+            const n = gifts.filter((g) => g.landed && g.x0 === l).length;
+            if (n >= TOWER && !lit.has(l)) { lit.add(l); burst(l + gw(gf) / 2, floor - 6, 26); }
+          }
+          [x, y] = giftAt(gf);
+        }
+        dots(gf.map || GIFT, x, y, { B: gf.body, Y: gf.ribbon }, 0.95 * a);
+      }
+      /* Not too many: the oldest landed gifts melt away past forty. */
+      while (gifts.filter((g) => g.landed).length > 40) gifts.splice(gifts.findIndex((g) => g.landed), 1);
+
+      /* A lit stack wears a star on top, twinkling. */
+      for (const l of lit) {
+        const top = stackTop(l, null);
+        if (top >= groundY(l)) { lit.delete(l); continue; }
+        const tw = 0.6 + 0.4 * Math.sin(t * 0.006 + l);
+        dots(STAR5, l, top - 5 * P3 - 3, "#F2C14E", tw);
+        if (Math.random() < dt * 0.004) burst(l + GW / 2, top - 8, 2);
+      }
+
+      for (let i = sparks.length - 1; i >= 0; i--) {         /* the trail she leaves, and every burst */
+        const s = sparks[i];
+        s.age += dt; s.x += (s.vx || 0) * dt; s.y += ((s.vy || 0) + 0.012) * dt;
+        if (s.age > 1400) { sparks.splice(i, 1); continue; }
+        g2.globalAlpha = (1 - s.age / 1400) * (0.6 + 0.4 * Math.sin(s.age * 0.03));
+        g2.fillStyle = s.col;
+        g2.fillRect(Math.round(s.x), Math.round(s.y), 2, 2);
+      }
+      g2.globalAlpha = 1;
+    },
+  };
+}
+
+/* ---------------- fireworks ----------------
+   Rockets go up from the floor with a short trail and burst high in the sky, in the scene's own
+   2px squares on the 3px grid: a peony (a full ball), a ring, or a gold willow that hangs and drips.
+   Deep colours on the light sky, bright ones on the dark. */
+function fireworksRig(dark) {
+  const P = 3;
+  const COLS = dark
+    ? ["#FF6B6B", "#FFD36E", "#7CE0A0", "#7FB2FF", "#E08CFF", "#FFFFFF", "#FF9F5A"]
+    : ["#D93B3E", "#E09A2A", "#2F8A52", "#3D6FD0", "#A845C0", "#D9A93A", "#E0662E"];
+  const GOLD = dark ? "#FFD36E" : "#C98F1E";
+  const rockets = [], bits = [];
+  let next = 0;
+  const snap = (v) => Math.round(v / P) * P;
+  const burst = (x, y) => {
+    const r = Math.random(), kind = r < 0.5 ? "peony" : r < 0.8 ? "ring" : "willow";
+    const c1 = COLS[Math.floor(Math.random() * COLS.length)], c2 = Math.random() < 0.5 ? c1 : COLS[Math.floor(Math.random() * COLS.length)];
+    const n = kind === "ring" ? 44 : kind === "willow" ? 64 : 84;
+    const sp = 0.2 + Math.random() * 0.1;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + Math.random() * 0.15;
+      const v = kind === "ring" ? sp : sp * (0.35 + 0.65 * Math.sqrt(Math.random()));
+      bits.push({
+        x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, age: 0,
+        life: kind === "willow" ? 2600 + Math.random() * 800 : 1300 + Math.random() * 700,
+        col: kind === "willow" ? GOLD : i % 2 ? c1 : c2, drag: kind === "willow" ? 0.975 : 0.985, g: kind === "willow" ? 0.00009 : 0.00012,
+      });
+    }
+    bits.push({ x, y, vx: 0, vy: 0, age: 0, life: 140, col: dark ? "#FFFFFF" : "#F2C14E", flash: true });
+  };
+  return {
+    draw(dt) {
+      if (FW.left > 0) {
+        FW.left -= dt;
+        next -= dt;
+        if (next <= 0) {                                    /* the next rocket, now and then two together */
+          const k = 1 + (Math.random() < 0.25 ? 1 : 0);
+          for (let i = 0; i < k; i++) {
+            const x = W * (0.12 + 0.76 * Math.random());
+            rockets.push({ x, y: H * 0.92, ty: H * (0.12 + 0.3 * Math.random()), vy: -(0.42 + Math.random() * 0.12), trail: [] });
+          }
+          next = 380 + Math.random() * 520;
+        }
+      }
+      for (let i = rockets.length - 1; i >= 0; i--) {         /* rising, a fading trail behind */
+        const r = rockets[i];
+        r.trail.unshift([snap(r.x), snap(r.y)]);
+        if (r.trail.length > 6) r.trail.pop();
+        r.y += r.vy * dt;
+        r.x += Math.sin(r.y * 0.05) * 0.2;
+        r.trail.forEach(([x, y], j) => {
+          g2.globalAlpha = 0.9 * (1 - j / 6);
+          g2.fillStyle = j ? GOLD : (dark ? "#FFFFFF" : "#8A6A2A");
+          g2.fillRect(x, y, 2, 2);
+        });
+        if (r.y <= r.ty) { burst(r.x, r.y); rockets.splice(i, 1); }
+      }
+      if (bits.length > 1200) bits.splice(0, bits.length - 1200);
+      for (let i = bits.length - 1; i >= 0; i--) {            /* the burst's sparks, slowing and falling */
+        const b = bits[i];
+        b.age += dt;
+        if (b.age > b.life) { bits.splice(i, 1); continue; }
+        const f = Math.pow(b.drag || 1, dt / 16);
+        b.vx *= f; b.vy = b.vy * f + (b.g || 0) * dt;
+        b.x += b.vx * dt; b.y += b.vy * dt;
+        const k = b.age / b.life;
+        if (k > 0.65 && Math.random() < 0.35) continue;         /* crackling out at the end */
+        g2.globalAlpha = b.flash ? 1 - k : Math.min(1, 1.25 * (1 - k));
+        g2.fillStyle = b.col;
+        if (b.flash) { for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) if (!a || !c) g2.fillRect(snap(b.x) + a * P, snap(b.y) + c * P, 2, 2); }
+        else g2.fillRect(snap(b.x), snap(b.y), 2, 2);
+      }
+      g2.globalAlpha = 1;
+    },
+  };
+}
+
+function mosaicMaker(sprites, pal, festive) {
+  return (bg, dark) => {
+    const cell = 2, pitch = 3;                                /* the dormant grid, fine-grained */
+    const mCell = 2, mPitch = 3;                              /* motifs at the same grain, integer so cells stay crisp */
+    const cols = Math.ceil(W / pitch), rows = Math.ceil(H / pitch);
+    const dorm = [];
+    for (let i = 0; i < 540; i++)
+      dorm.push({ c: Math.floor(hash01(i) * cols), r: Math.floor(hash01(i * 7 + 2) * rows), n: hash01(i * 3.7 + 1) });
+    const actors = [];
+    function spawn(now, delay) {
+      /* never the same sprite twice on screen */
+      const used = new Set(actors.map((a) => a.sp));
+      const free = sprites.map((_, i) => i).filter((i) => !used.has(i));
+      const si = free[Math.floor(Math.random() * free.length)] ?? 0;
+      const sp = sprites[si];
+      const w = sp.map[0].length * mPitch, h = sp.map.length * mPitch;
+      let x0, y0, tries = 0;
+      do {
+        x0 = 20 + Math.random() * Math.max(1, W - w - 40);
+        y0 = 20 + Math.random() * Math.max(1, H - h - 40);
+        tries++;
+      } while (
+        tries < 40 &&
+        x0 + w > W * 0.2 && x0 < W * 0.8 &&                   /* retry while touching the center */
+        y0 + h > H * 0.12                                     /* column: hero, chips, projects   */
+      );
+      /* on the pixel grid, so every cell lands on whole pixels */
+      x0 = Math.round(x0 / mPitch) * mPitch;
+      y0 = Math.round(y0 / mPitch) * mPitch;
+      const cells = [];
+      sp.map.forEach((row, y) => [...row].forEach((ch, x) => {
+        if (ch !== ".") {
+          const ang = Math.random() * TAU;
+          cells.push({
+            x, y, col: shade(pal[ch][dark ? 1 : 0], 0.93 + Math.random() * 0.14), o: Math.random(),
+            dx: Math.cos(ang), dy: Math.sin(ang) - 0.6,       /* dissolve drift, biased upward */
+          });
+        }
+      }));
+      cells.sort((a, b) => a.o - b.o);
+      /* the motif once, crisp, for its soft glow underlay */
+      const gc = document.createElement("canvas");
+      gc.width = Math.ceil(w) + 8; gc.height = Math.ceil(h) + 8;
+      const gx = gc.getContext("2d");
+      for (const cl of cells) { gx.fillStyle = cl.col; gx.fillRect(4 + cl.x * mPitch, 4 + cl.y * mPitch, mCell, mCell); }
+      const gb = document.createElement("canvas");             /* its halo, blurred once */
+      gb.width = gc.width + 16; gb.height = gc.height + 16;
+      const gbx = gb.getContext("2d"); gbx.filter = "blur(4px)"; gbx.drawImage(gc, 8, 8);
+      const t0 = REDUCED ? now - 2000 : now + delay;          /* still frame: mid-hold */
+      actors.push({ sp: si, x0, y0, cells, gb, t0, in: 1600, hold: 7000 + Math.random() * 4000, out: 1800 });
+    }
+    const ease = (p) => 1 - Math.pow(1 - Math.max(0, Math.min(1, p)), 3);
+    /* festive only: a winter sky deepening to the top edge, full of twinkling pixel stars and
+       a few four-point sparkles; snow in two layers drifting into a pixel snowbank on the floor;
+       and every ~28s Santa's sleigh crossing that sky, reindeer galloping, Rudolph's nose
+       blinking, a trail of gold sparks behind him */
+    const snow = [], stars = [], houses = [];
+    const santa = festive ? santaRig(dark) : null;
+    const fireworks = festive ? fireworksRig(dark) : null;
+    let bank = null, lastT = null;
+    if (festive) {
+      /* the winter sky's stars: pixel dots and a few four-point sparkles, kept off the heading */
+      for (let i = 0; i < 150; i++) {
+        const x = Math.round(hash01(i * 4.7 + 9) * W / 3) * 3, y = Math.round(Math.pow(hash01(i * 6.1 + 3), 1.4) * H * 0.55 / 3) * 3;
+        if (x > W * 0.3 && x < W * 0.7 && y > H * 0.2 && y < H * 0.4) continue;
+        stars.push({ x, y, big: hash01(i * 8.3 + 1) > 0.8, ph: hash01(i * 2.3 + 7) * TAU, sp: 0.0006 + hash01(i * 3.9) * 0.0012, gold: hash01(i * 5.5 + 2) > 0.55 });
+      }
+      for (let f = 0; f < 150; f++) {                        /* two layers: far and fine, near and quick */
+        const near = f >= 110;
+        snow.push({
+          x0: hash01(f * 3.3 + 1) * W, y0: hash01(f * 7.7 + 2) * H,
+          v: near ? 0.022 + hash01(f * 5.1 + 3) * 0.016 : 0.007 + hash01(f * 5.1 + 3) * 0.01,
+          sway: near ? 5 + hash01(f * 9.9 + 4) * 8 : 2 + hash01(f * 9.9 + 4) * 4,
+          ph: hash01(f * 2.2 + 5) * TAU, s: near ? 3 : (hash01(f * 4.4 + 6) > 0.6 ? 2 : 1), near,
+        });
+      }
+      /* the village: a snowbank drifted along the floor, and on it snow-topped pines and little
+         houses with snowy roofs, lit windows and a chimney each — in the same 3px squares, painted
+         once; the windows' glow and the chimney smoke move each frame */
+      const VH = 120, VP = 3;
+      bank = document.createElement("canvas");
+      bank.width = Math.round(W * DPR); bank.height = Math.round(VH * DPR);
+      const bx = bank.getContext("2d"); bx.scale(DPR, DPR);
+      const tops = [];
+      for (let x = 0; x < W; x += VP) {
+        const hgt = 9 + 6 * Math.sin(x * 0.011 + 1) + 4 * Math.sin(x * 0.029 + 2) + 2 * Math.sin(x * 0.071);
+        const top = VH - Math.max(4, Math.round(hgt / VP) * VP);
+        tops.push(top);
+        for (let y = top; y < VH; y += VP) {
+          bx.fillStyle = y === top ? (dark ? "#C9D4E0" : "#C3D1E0") : (dark ? "#E8EEF4" : "#E3EAF2");
+          bx.fillRect(x, y, 2, 2);
+        }
+      }
+      const VC = dark
+        ? { R: "#C25A50", W: "#9C8466", Y: "#F4C24E", D: "#5A3E2C", C: "#8A6A55", S: "#EEF3F8", G: "#4E9466", T: "#8A6648" }
+        : { R: "#B5483F", W: "#D8BE96", Y: "#F2B93E", D: "#6E4C34", C: "#8A6A55", S: "#D3DEEA", G: "#3F7E57", T: "#7A5A40" };
+      const HOUSE = ["......C....", "...SSSCS...", "..SSSSSSS..", ".SRRRRRRRS.", "SRRRRRRRRRS", ".WWWWWWWWW.", ".WYYWWWYYW.", ".WYYWDWYYW.", ".WWWWDWWWW."];
+      const PINE = ["...S...", "..SGS..", "..GGG..", ".SGGGS.", ".GGGGG.", "SGGGGGS", "GGGGGGG", "...T...", "...T..."];
+      const FIR = ["..S..", ".SGS.", ".GGG.", "SGGGS", "GGGGG", "..T.."];
+      const place = (map, x0) => {                          /* stand a sprite on the bank */
+        const w = map[0].length * VP, hgt = map.length * VP;
+        const base = Math.min(...tops.slice(Math.floor(x0 / VP), Math.floor((x0 + w) / VP) + 1)) + VP;
+        const y0 = base - hgt, wins = [];
+        map.forEach((row, y) => [...row].forEach((ch, x) => {
+          if (ch === ".") return;
+          bx.fillStyle = VC[ch];
+          bx.fillRect(x0 + x * VP, y0 + y * VP, 2, 2);
+          if (ch === "Y") wins.push([x0 + x * VP, y0 + y * VP]);
+        }));
+        return { wins, chim: [x0 + 6 * VP, y0] };
+      };
+      let x = 8, k = 0;
+      const open = (x0, w) => !CLEAR.some(([a, b]) => x0 + w > a - 6 && x0 < b + 6);   /* not behind a chip */
+      while (x < W - 40) {
+        const r = hash01(k * 7.1 + 3);
+        if (r < 0.36) { if (open(x, 11 * VP)) houses.push({ ...place(HOUSE, x), ph: hash01(k * 3.3) * TAU }); x += 11 * VP; }
+        else if (r < 0.72) { if (open(x, 7 * VP)) place(PINE, x); x += 7 * VP; }
+        else { if (open(x, 5 * VP)) place(FIR, x); x += 5 * VP; }
+        x += 9 + Math.round(hash01(k * 5.9 + 1) * 40);
+        k++;
+      }
+    }
+    const STAR = dark ? { gold: "#F2D27A", cool: "#DDE6F2" } : { gold: "#D9A93A", cool: "#7F98BC" };
+    return (t) => {
+      ground(bg);
+      if (festive) {                                          /* a winter sky deepening to the top edge */
+        const sky = g2.createLinearGradient(0, 0, 0, H * 0.6);
+        sky.addColorStop(0, dark ? "rgba(18,28,58,0.75)" : "rgba(176,200,232,0.6)");
+        sky.addColorStop(0.55, dark ? "rgba(18,28,58,0.3)" : "rgba(196,214,238,0.25)");
+        sky.addColorStop(1, "rgba(196,214,238,0)");
+        g2.fillStyle = sky; g2.fillRect(0, 0, W, H * 0.6);
+        for (const s of stars) {                            /* each twinkles on its own beat */
+          if (santa && santa.covers(s.x, s.y)) continue;    /* none through the sleigh's gaps */
+          const tw = 0.5 + 0.5 * Math.sin(t * s.sp + s.ph);
+          g2.fillStyle = s.gold ? STAR.gold : STAR.cool;
+          g2.globalAlpha = 0.35 + 0.65 * tw;
+          g2.fillRect(s.x, s.y, 2, 2);
+          if (s.big && tw > 0.55) {                         /* the sparkle's arms, when it glints */
+            const a = (tw - 0.55) / 0.45;
+            g2.globalAlpha = 0.85 * a;
+            g2.fillRect(s.x - 3, s.y, 2, 2); g2.fillRect(s.x + 3, s.y, 2, 2);
+            g2.fillRect(s.x, s.y - 3, 2, 2); g2.fillRect(s.x, s.y + 3, 2, 2);
+            if (a > 0.6) { g2.globalAlpha = 0.5 * a; g2.fillRect(s.x - 6, s.y, 2, 2); g2.fillRect(s.x + 6, s.y, 2, 2); g2.fillRect(s.x, s.y - 6, 2, 2); g2.fillRect(s.x, s.y + 6, 2, 2); }
+          }
+        }
+        g2.globalAlpha = 1;
+      }
+      /* the green flow behind everything: two lime pools drifting slow lissajous paths */
+      const LIME = dark ? "122,160,70" : "186,226,124";
+      const k1x = W * (0.5 + 0.42 * Math.sin(t * 0.000037)), k1y = H * (0.5 + 0.42 * Math.cos(t * 0.000053));
+      const k2x = W * (0.5 + 0.45 * Math.sin(t * 0.000047 + 2.1)), k2y = H * (0.5 + 0.4 * Math.cos(t * 0.000031 + 4.2));
+      let fg = g2.createRadialGradient(k1x, k1y, 0, k1x, k1y, Math.max(W, H) * 0.5);
+      fg.addColorStop(0, `rgba(${LIME},${dark ? 0.1 : 0.2})`); fg.addColorStop(1, `rgba(${LIME},0)`);
+      if (!WASH) { g2.fillStyle = fg; g2.fillRect(0, 0, W, H); }
+      fg = g2.createRadialGradient(k2x, k2y, 0, k2x, k2y, Math.max(W, H) * 0.42);
+      fg.addColorStop(0, `rgba(${LIME},${dark ? 0.07 : 0.13})`); fg.addColorStop(1, `rgba(${LIME},0)`);
+      if (!WASH) { g2.fillStyle = fg; g2.fillRect(0, 0, W, H); }
+      /* dormant grid: a slow diagonal shimmer, and cells light up lime as a flow pool passes under */
+      const reach1 = Math.max(W, H) * 0.5, reach2 = Math.max(W, H) * 0.42;
+      for (const d of dorm) {
+        const px2 = d.c * pitch, py2 = d.r * pitch;
+        const l1 = Math.max(0, 1 - Math.hypot(px2 - k1x, py2 - k1y) / reach1);
+        const l2 = Math.max(0, 1 - Math.hypot(px2 - k2x, py2 - k2y) / reach2);
+        const lit = l1 * l1 + l2 * l2 * 0.7;
+        const wave = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 0.00028 - (d.c + d.r) * 0.09 + d.n * TAU));
+        g2.globalAlpha = (dark ? 0.08 : 0.07) * wave + lit * (dark ? 0.11 : 0.1);
+        g2.fillStyle = lit > 0.22 ? (dark ? "#B5D68A" : "#7FA848") : (dark ? "#C8CDD4" : "#8F968F");
+        g2.fillRect(px2, py2, cell, cell);
+      }
+      if (festive) {                                          /* the snow, then the village */
+        g2.fillStyle = dark ? "#FFFFFF" : "#A3B6CC";
+        /* `nosnow`: the page around the scene draws its own snow (the homes' SnowOverlay), so none falls here */
+        if (!/(^|&)nosnow=1/.test(location.hash.slice(1))) for (const f of snow) {
+          const y = ((f.y0 + t * f.v) % (H + 10)) - 5;
+          const x = f.x0 + Math.sin(t * (f.near ? 0.0009 : 0.0005) + f.ph) * f.sway;
+          g2.globalAlpha = f.near ? (dark ? 0.7 : 0.72) : (dark ? 0.45 : 0.5);
+          g2.fillRect(Math.round(x), Math.round(y), f.s, f.s);
+        }
+        g2.globalAlpha = 1;
+        /* the village, its windows breathing warm, smoke curling from each chimney */
+        g2.drawImage(bank, 0, H - 120, W, 120);
+        for (const hs of houses) {
+          g2.fillStyle = "#FFD56A";
+          g2.globalAlpha = 0.35 + 0.35 * (0.5 + 0.5 * Math.sin(t * 0.0013 + hs.ph));
+          for (const [wx, wy] of hs.wins) g2.fillRect(wx, H - 120 + wy, 2, 2);
+          g2.fillStyle = dark ? "#C8CCD2" : "#A7AFB8";
+          for (let q = 0; q < 4; q++) {
+            const age = ((t * 0.00025 + q * 0.25 + hs.ph * 0.1) % 1);
+            g2.globalAlpha = 0.55 * (1 - age);
+            g2.fillRect(Math.round(hs.chim[0] + age * 10 + Math.sin(age * 6 + hs.ph) * 3), Math.round(H - 120 + hs.chim[1] - 4 - age * 34), 2, 2);
+          }
+        }
+        g2.globalAlpha = 1;
+      }
+      while (actors.length < 3) spawn(t, actors.length * 2600 + Math.random() * 2400);
+      for (let i = actors.length - 1; i >= 0; i--) {
+        const a = actors[i], dt = t - a.t0;
+        if (dt < 0) continue;
+        if (dt > a.in + a.hold + a.out) { actors.splice(i, 1); continue; }
+        /* a soft luminous halo under the whole motif, warmer while a flow pool passes */
+        const env = dt < a.in ? ease(dt / a.in) : dt > a.in + a.hold ? 1 - ease((dt - a.in - a.hold) / a.out) : 1;
+        const al1 = Math.max(0, 1 - Math.hypot(a.x0 - k1x, a.y0 - k1y) / reach1);
+        const litA = al1 * al1;
+        g2.globalAlpha = env * ((dark ? 0.3 : 0.26) + 0.12 * litA);
+        g2.drawImage(a.gb, a.x0 - 12, a.y0 - 12);
+        /* the cells: eased slide-in, a faint shimmer while held, directional drift as they go */
+        const N = a.cells.length;
+        for (let j = 0; j < N; j++) {
+          const cl = a.cells[j];
+          const inAt = (j / N) * a.in * 0.8, outAt = a.in + a.hold + (j / N) * a.out * 0.8;
+          let p = 0, q = 0;
+          if (dt >= inAt) p = ease((dt - inAt) / 420);
+          if (dt >= outAt) q = ease((dt - outAt) / 520);
+          const alpha = p * (1 - q);
+          if (alpha <= 0) continue;
+          const shimmer = 0.82 + 0.18 * Math.sin(t * 0.0011 + (cl.x + cl.y) * 0.7);
+          g2.globalAlpha = Math.min(1, alpha * (dark ? 0.7 : 0.8) * shimmer * (1 + 0.2 * litA));
+          g2.fillStyle = cl.col;
+          g2.fillRect(
+            Math.round(a.x0 + cl.x * mPitch + cl.dx * q * 7),
+            Math.round(a.y0 + cl.y * mPitch - (1 - p) * 3 + cl.dy * q * 7),
+            mCell, mCell,
+          );
+        }
+      }
+      g2.globalAlpha = 1;
+      if (festive) {
+        const dt = lastT === null ? 0 : Math.min(80, t - lastT);
+        lastT = t;
+        fireworks.draw(dt);                                   /* behind the sleigh, only when asked for */
+        if (santa && !REDUCED) santa.draw(t, dt);             /* Santa, now and then, across the top */
+      }
+    };
+  };
+}
+
+/* ---------------- bot crew ----------------
+   The aerial-crowd reference: little solid figures with drop shadows scattered on a clean pale
+   ground. Here they are robots, each busy with a job, built from 2px pixels on a cell grid.
+   Sprites are painted procedurally (body + per-job props), two frames each, cached. */
+const BOT_ACCENTS = ["#3E8DD6", "#E96F4C", "#2FA08C", "#E9B13F", "#E887A6", "#3D5A80", "#A8CE6B"];
+const CRATE = ["#D9A05B", "#B8824A"];
+function botSprite(kind, accent, frame, mode) {
+  const night = mode === "night";
+  const dark = night || mode === true;
+  const shell = dark ? "#C9CFCB" : "#F6F8F6";
+  const shade = dark ? "#A9B0AC" : "#D2D8D3";
+  const visor = "#232E2C", eye = night ? "#D6FBA4" : "#BFE9FF";
+  const cells = [];
+  const put = (x, y, w, h, col) => { for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) cells.push({ x: x + i, y: y + j, col }); };
+  const walks = kind === "carry" || kind === "push" || kind === "flag" || kind === "beam" || kind === "kid";
+  const bob = walks && frame ? 1 : 0;
+  /* a 10-wide, 13-tall bot whose feet always end on row by+12 */
+  const body = (bx, by) => {
+    put(bx + 4, by - 1 + bob, 1, 1, accent);              /* antenna */
+    put(bx + 1, by + bob, 8, 5, shell);                   /* head */
+    put(bx + 2, by + 1 + bob, 6, 3, visor);
+    put(bx + 3, by + 2 + bob, 1, 1, eye); put(bx + 6, by + 2 + bob, 1, 1, eye);
+    put(bx + 2, by + 5 + bob, 6, 4, accent);              /* torso */
+    put(bx + 2, by + 9 + bob, 6, 1, shade);
+    put(bx + 1, by + 6 + bob, 1, 2, shell);               /* arms */
+    put(bx + 8, by + 6 + bob, 1, 2, shell);
+    if (walks && frame) {                                 /* mid-step */
+      put(bx + 3, by + 10, 1, 2, visor); put(bx + 6, by + 10, 1, 3, visor);
+    } else {
+      put(bx + 3, by + 10, 1, 3, visor); put(bx + 6, by + 10, 1, 3, visor);
+    }
+  };
+  let w = 12, h = 16;
+  if (kind === "carry") {
+    w = 12; h = 18; body(1, 4);
+    put(1, 0, 10, 2, CRATE[0]); put(1, 2, 10, 1, CRATE[1]); /* crate overhead */
+    put(2, 3, 1, 1, shell); put(9, 3, 1, 1, shell);         /* hands up */
+  } else if (kind === "push") {
+    w = 18; h = 17; body(0, 3);
+    put(10, 9, 1, 1, shade);                                /* handle */
+    put(11, 8, 6, 5, CRATE[0]); put(11, 12, 6, 1, CRATE[1]); /* cart */
+    put(12, 7, 1, 1, accent); put(15, 7, 1, 1, accent);      /* load peeking out */
+    put(12, 13, 1, 2, visor); put(16, 13, 1, 2, visor);      /* wheels */
+  } else if (kind === "weld") {
+    w = 17; h = 17; body(0, 3);
+    put(9, 9, 2, 1, shell);                                  /* torch arm */
+    put(11, 10, 5, 6, shade); put(11, 10, 5, 1, dark ? "#8F9894" : "#BFC7C1"); /* steel block */
+    if (frame) {                                             /* sparks */
+      put(10, 8, 1, 1, "#FFE9A8"); put(12, 9, 1, 1, "#FFD98A"); put(9, 10, 1, 1, "#FFF3C4");
+    }
+  } else if (kind === "water") {
+    w = 16; h = 16; body(0, 2);
+    put(9, 7, 3, 2, accent); put(11, 8, 2, 1, shade);        /* watering can + spout */
+    put(12, 13, 3, 2, "#B8724E");                            /* pot */
+    put(13, 10, 1, 3, "#6FA34C");                            /* stem */
+    put(12, 9, 1, 1, "#A8CE6B"); put(14, 9, 1, 1, "#A8CE6B"); put(13, 8, 1, 1, "#A8CE6B");
+    if (frame) { put(12, 10, 1, 1, "#9FC9E8"); put(12, 12, 1, 1, "#9FC9E8"); } /* drops */
+  } else if (kind === "stack") {
+    w = 16; h = 16; body(0, 2);
+    put(11, 12, 4, 3, "#3E8DD6"); put(11, 9, 4, 3, "#E9B13F");
+    if (frame) put(11, 6, 4, 3, "#E96F4C");                  /* the block being placed */
+  } else if (kind === "beam") {                              /* two of them, one long beam */
+    w = 26; h = 19;
+    put(1, 1, 24, 2, CRATE[0]); put(1, 3, 24, 1, CRATE[1]);
+    body(0, 5); body(16, 5);
+    put(2, 4, 1, 1, shell); put(7, 4, 1, 1, shell);          /* hands up */
+    put(18, 4, 1, 1, shell); put(23, 4, 1, 1, shell);
+  } else if (kind === "paint") {
+    w = 17; h = 17; body(0, 3);
+    put(9, 9, 2, 1, shell);                                  /* roller arm */
+    put(12, 4, 5, 12, shade);                                /* the wall */
+    put(12, 10, 5, 6, accent);                               /* painted so far */
+    if (frame) { put(13, 9, 1, 1, accent); put(15, 8, 1, 1, accent); } /* fresh strokes */
+  } else if (kind === "kid") {                               /* small one, tags along */
+    w = 8; h = 11;
+    put(3, -1 + bob, 1, 1, accent);
+    put(1, 0 + bob, 6, 4, shell);
+    put(2, 1 + bob, 4, 2, visor);
+    put(3, 1 + bob, 1, 1, eye); put(5, 1 + bob, 1, 1, eye);
+    put(2, 4 + bob, 4, 3, accent);
+    if (frame) { put(2, 7, 1, 2, visor); put(5, 7, 1, 3, visor); }
+    else { put(2, 7, 1, 3, visor); put(5, 7, 1, 3, visor); }
+  } else {                                                   /* flag */
+    w = 16; h = 16; body(0, 2);
+    put(11, 1, 1, 14, visor);                                /* pole */
+    put(12, 1 + (frame ? 1 : 0), 4, 3, accent);              /* flag, flapping */
+  }
+  return { cells, w, h };
+}
+const BOT_CACHE = new Map();
+function botCached(kind, accent, frame, dark) {
+  const k = `${kind}|${accent}|${frame}|${dark}`;
+  if (!BOT_CACHE.has(k)) BOT_CACHE.set(k, botSprite(kind, accent, frame, dark));
+  return BOT_CACHE.get(k);
+}
+
+/* The bot army: ~a dozen little robots at work along the rails, solid and vivid on a clean
+   pale ground, each with the reference's soft directional shadow. Walkers amble, workers work.
+   `night` is the Night Shift, drawn as pixel art: a navy night with crisp stars, a light worksite
+   floor under the hero with a dithered edge, and every bot carrying a dithered pixel lamp. */
+function botsMaker(night) {
+  return (bg, pageDark) => {
+    const dark = night || pageDark;
+    const mode = night ? "night" : pageDark;
+    const WALKS = new Set(["carry", "push", "flag", "beam"]);
+    /* fx, fy, job, tags-along kid, pixel size */
+    const SLOTS = [
+      [0.05, 0.2, "beam"], [0.115, 0.46, "weld"], [0.04, 0.68, "water"], [0.12, 0.9, "push"],
+      [0.865, 0.18, "stack"], [0.92, 0.42, "carry", 1], [0.855, 0.64, "paint"], [0.92, 0.86, "flag"],
+      [0.3, 0.045, "push"], [0.56, 0.035, "carry", 0, 3], [0.72, 0.055, "weld"],
+      [0.2, 0.93, "carry", 1], [0.76, 0.935, "beam"],
+    ];
+    const bots = SLOTS.map(([fx, fy, kind, kid, cpx], i) => {
+      const n = hash01(i * 31 + 5), n2 = hash01(i * 17 + 11);
+      return {
+        fx, fy, kind, kid: !!kid, c: cpx || 2,
+        accent: BOT_ACCENTS[Math.floor(n * BOT_ACCENTS.length)],
+        kidAccent: BOT_ACCENTS[Math.floor(n2 * BOT_ACCENTS.length)],
+        ph: n2 * TAU,
+        patrol: WALKS.has(kind) ? 16 + n * 26 : 0,
+        speed: 0.00012 + n2 * 0.0001,
+      };
+    });
+    /* Night Shift's site, drawn as pixel art and painted once: a flat navy night, a light
+       worksite band down the hero column (so its dark text reads) and an ordered-dither edge stepping
+       navy → slate → floor between them; crisp pixel stars out in the dark. No blurs. */
+    const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
+    const NAVY = "#141B2B", SLATE = "#4A5568", FLOOR = "#ECEEF0";
+    let ground = null;
+    const stars = [];
+    const floorAt = (x, y) => {                             /* 0 at the floor's heart, 1 at its edge */
+      /* a squared-off lit band down the hero column, running off the top and bottom */
+      const fx = Math.abs(x - W / 2) / (W * 0.35), fy = Math.abs(y - H * 0.5) / (H * 0.78);
+      return fx * fx * fx + fy * fy * fy;
+    };
+    if (night) {
+      ground = document.createElement("canvas");
+      ground.width = Math.round(W * DPR); ground.height = Math.round(H * DPR);
+      const gg = ground.getContext("2d");
+      gg.scale(DPR, DPR);
+      gg.fillStyle = NAVY; gg.fillRect(0, 0, W, H);
+      const q = 4;                                          /* the dither's pixel */
+      for (let y = 0; y < H; y += q) for (let x = 0; x < W; x += q) {
+        const d = floorAt(x + q / 2, y + q / 2);
+        if (d > 1) continue;
+        const th = BAYER[((y / q) & 3) * 4 + ((x / q) & 3)];
+        let col;
+        if (d < 0.8) col = FLOOR;
+        else if (d < 0.9) col = (0.9 - d) / 0.1 > th ? FLOOR : SLATE;
+        else col = (1 - d) / 0.1 > th ? SLATE : null;
+        if (!col) continue;
+        gg.fillStyle = col; gg.fillRect(x, y, q, q);
+      }
+      for (let i = 0; i < 110; i++) {
+        const x = Math.round(hash01(i * 3.1 + 7) * W / 2) * 2, y = Math.round(hash01(i * 5.3 + 2) * H / 2) * 2;
+        if (floorAt(x, y) < 1.15) continue;                 /* only out in the dark */
+        stars.push({ x, y, s: hash01(i * 9.7) > 0.82 ? 2 : 1, ph: hash01(i * 2.9) * TAU });
+      }
+    }
+    function drawNight(t) {
+      g2.drawImage(ground, 0, 0, W, H);
+      g2.fillStyle = "#DCE6F2";
+      for (const s of stars) {
+        if (Math.sin(t * 0.0009 + s.ph) < -0.55) continue;  /* a few blink off at a time */
+        g2.fillRect(s.x, s.y, s.s * 2, s.s * 2);
+      }
+    }
+    /* a bot's lamp: a pixel cone the way it faces, dithered thinner with distance */
+    const CONE = [];
+    for (let i = 1; i <= 18; i++) {
+      const half = Math.ceil(i * 0.42);
+      for (let j = -half; j <= half + 1; j++) CONE.push({ i, j, th: BAYER[((j + 64) & 3) * 4 + (i & 3)] });
+    }
+    function drawLamp(sp, px0, py0, c, left) {
+      const dir = left ? -1 : 1;
+      const ex = left ? px0 + (sp.w - 9) * c : px0 + 9 * c, ey = py0 + 3 * c;
+      g2.fillStyle = "#FFE7A3";
+      g2.globalAlpha = 0.5;
+      for (const k of CONE) {
+        if (1 - k.i / 19 < k.th * 1.15) continue;           /* thins out toward the tip */
+        g2.fillRect(ex + dir * k.i * c - (left ? c : 0), ey + k.j * c, c, c);
+      }
+      g2.globalAlpha = 1;
+    }
+    function drawSprite(sp, px0, py0, c, left, alpha) {
+      const wpx = sp.w * c, hpx = sp.h * c;
+      g2.fillStyle = dark ? "rgba(0,0,0,0.3)" : "rgba(84,96,86,0.13)";
+      g2.beginPath();
+      g2.ellipse(px0 + wpx * 0.62, py0 + hpx + 1.5, wpx * 0.66, Math.max(2.5, c * 1.5), 0, 0, TAU);
+      g2.fill();
+      g2.globalAlpha = alpha;
+      for (const cl of sp.cells) {
+        g2.fillStyle = cl.col;
+        g2.fillRect(px0 + (left ? sp.w - 1 - cl.x : cl.x) * c, py0 + cl.y * c, c, c);
+      }
+      g2.globalAlpha = 1;
+    }
+    return (t) => {
+      if (night) {
+        drawNight(t);
+      } else {
+        g2.fillStyle = bg; g2.fillRect(0, 0, W, H);
+        g2.fillStyle = dark ? "rgba(40,50,44,0.30)" : "rgba(206,218,209,0.30)"; /* the pale mint ground */
+        g2.fillRect(0, 0, W, H);
+      }
+      const alpha = dark ? 0.9 : 0.96;
+      for (const b of bots) {
+        const c = b.c;
+        const osc = Math.cos(t * b.speed + b.ph);
+        const moving = b.patrol ? Math.abs(osc) > 0.25 : false;
+        /* workers animate their work; walkers only step while actually moving */
+        const frame = (b.patrol ? moving : true) ? Math.floor(t / 340 + b.ph) & 1 : 0;
+        const drift = b.patrol ? Math.sin(t * b.speed + b.ph) * b.patrol : 0;
+        const left = b.patrol ? osc < 0 : false;
+        const sp = botCached(b.kind, b.accent, frame, mode);
+        const px0 = Math.round((b.fx * W + drift) / c) * c;
+        const py0 = Math.round((b.fy * H) / c) * c;
+        if (night) drawLamp(sp, px0, py0, c, left);
+        drawSprite(sp, px0, py0, c, left, alpha);
+        if (b.kid) {                                        /* the little one, half a step behind */
+          const kf = (moving ? Math.floor(t / 300 + b.ph + 2) & 1 : 0);
+          const ksp = botCached("kid", b.kidAccent, kf, mode);
+          const kx = px0 + (left ? sp.w * c + 6 : -ksp.w * c - 6);
+          const ky = py0 + (sp.h - ksp.h) * c;
+          drawSprite(ksp, Math.round(kx / c) * c, ky, c, left, alpha);
+        }
+      }
+    };
+  };
+}
+
+/* ---------------- the halftone shader ----------------
+   One GLSL engine (modes: flowing noise, travelling waves, a drifting light spot); the picker
+   keeps Halftone Spot, the dot radius riding a drifting pool of light. Pitch, speed, contrast, size, angle, shape and invert are
+   live settings (SET), shown as a panel when the page is opened on its own. */
+const glc = document.getElementById("glstage");
+let GL = null, GLPROG = null, GLU = null;
+const HALFTONE_FRAG = `
+precision mediump float;
+uniform vec2 uRes;
+uniform float uT, uPitch, uAngle, uSpeed, uContrast, uSize, uMode, uShape, uInvert;
+uniform vec3 uInk, uPaper;
+float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p){
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x),
+             mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float fbm(vec2 p){
+  float v = 0.0, a = 0.5;
+  for (int k = 0; k < 4; k++) { v += a * vnoise(p); p *= 2.03; a *= 0.5; }
+  return v;
+}
+void main(){
+  float ca = cos(uAngle), sa = sin(uAngle);
+  vec2 g = mat2(ca, -sa, sa, ca) * gl_FragCoord.xy;
+  vec2 cellUv = fract(g / uPitch) - 0.5;
+  vec2 center = (floor(g / uPitch) + 0.5) * uPitch;
+  vec2 world = mat2(ca, sa, -sa, ca) * center;
+  vec2 p = world / uRes.y;
+  float f;
+  if (uMode < 0.5) {
+    f = fbm(p * 2.2 + vec2(uT * 0.05 * uSpeed, uT * 0.035 * uSpeed));
+  } else if (uMode < 1.5) {
+    f = 0.5 + 0.25 * sin((p.x * 0.8 + p.y) * 7.0 - uT * 0.5 * uSpeed)
+            + 0.25 * sin((p.x - p.y * 0.6) * 11.0 + uT * 0.33 * uSpeed);
+  } else {
+    vec2 l = vec2(uRes.x / uRes.y * (0.5 + 0.3 * sin(uT * 0.07 * uSpeed)),
+                  0.5 + 0.25 * cos(uT * 0.05 * uSpeed));
+    f = 1.0 - smoothstep(0.0, 0.9, distance(p, l));
+  }
+  f = clamp((f - 0.5) * uContrast + 0.5, 0.0, 1.0);
+  if (uInvert > 0.5) f = 1.0 - f;
+  float r = f * 0.5 * uSize;
+  float d;
+  if (uShape < 0.5) d = length(cellUv);
+  else if (uShape < 1.5) d = max(abs(cellUv.x), abs(cellUv.y));
+  else d = abs(cellUv.y);
+  float m = smoothstep(r, r - 1.5 / uPitch, d);
+  gl_FragColor = vec4(mix(uPaper, uInk, m), 1.0);
+}`;
+function glSetup() {
+  if (GL) return true;
+  GL = glc.getContext("webgl", { antialias: false });
+  if (!GL) return false;
+  const sh = (type, src) => {
+    const s = GL.createShader(type);
+    GL.shaderSource(s, src); GL.compileShader(s);
+    return s;
+  };
+  GLPROG = GL.createProgram();
+  GL.attachShader(GLPROG, sh(GL.VERTEX_SHADER, "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}"));
+  GL.attachShader(GLPROG, sh(GL.FRAGMENT_SHADER, HALFTONE_FRAG));
+  GL.linkProgram(GLPROG); GL.useProgram(GLPROG);
+  const buf = GL.createBuffer();
+  GL.bindBuffer(GL.ARRAY_BUFFER, buf);
+  GL.bufferData(GL.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), GL.STATIC_DRAW);
+  const loc = GL.getAttribLocation(GLPROG, "a");
+  GL.enableVertexAttribArray(loc);
+  GL.vertexAttribPointer(loc, 2, GL.FLOAT, false, 0, 0);
+  GLU = {};
+  for (const u of ["uRes", "uT", "uPitch", "uAngle", "uSpeed", "uContrast", "uSize", "uMode", "uShape", "uInvert", "uInk", "uPaper"])
+    GLU[u] = GL.getUniformLocation(GLPROG, u);
+  return true;
+}
+/* another fragment shader on the same context: compile, link, and look up its uniforms */
+function glProgram(frag, names) {
+  const sh = (type, src) => { const s = GL.createShader(type); GL.shaderSource(s, src); GL.compileShader(s); return s; };
+  const prog = GL.createProgram();
+  GL.attachShader(prog, sh(GL.VERTEX_SHADER, "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}"));
+  GL.attachShader(prog, sh(GL.FRAGMENT_SHADER, frag));
+  GL.linkProgram(prog);
+  const U = {};
+  for (const n of names) U[n] = GL.getUniformLocation(prog, n);
+  return { prog, U };
+}
+function glUse(prog) {
+  GL.useProgram(prog);
+  const loc = GL.getAttribLocation(prog, "a");
+  GL.enableVertexAttribArray(loc);
+  GL.vertexAttribPointer(loc, 2, GL.FLOAT, false, 0, 0);
+}
+function hex3(hx) { const n = parseInt(hx.replace("#", ""), 16); return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; }
+/* the live settings; the panel edits the current variant's copy */
+const SET = {};
+const HALFTONE = {
+  "bloom-halftone-spot":  { mode: 2, pitch: 13, speed: 1, contrast: 1.6, size: 1.05, angle: 0,  shape: 0, invert: 1, ink: "#7A6A4C", inkD: "#B0A082" },
+};
+function halftoneMaker(id) {
+  return (bg, dark) => {
+    if (!glSetup()) return null;                            /* no WebGL: the paper stays plain */
+    glUse(GLPROG);
+    glc.style.imageRendering = "auto";
+    if (!SET[id]) SET[id] = { ...HALFTONE[id] };
+    const o = SET[id];
+    glc.width = W * DPR; glc.height = H * DPR;
+    GL.viewport(0, 0, glc.width, glc.height);
+    const ink = hex3(dark ? o.inkD : o.ink), paper = hex3(bg);
+    return (t) => {
+      GL.uniform2f(GLU.uRes, glc.width, glc.height);
+      GL.uniform1f(GLU.uT, t / 1000);
+      GL.uniform1f(GLU.uPitch, o.pitch * DPR);
+      GL.uniform1f(GLU.uAngle, (o.angle * Math.PI) / 180);
+      GL.uniform1f(GLU.uSpeed, o.speed);
+      GL.uniform1f(GLU.uContrast, o.contrast);
+      GL.uniform1f(GLU.uSize, o.size);
+      GL.uniform1f(GLU.uMode, o.mode);
+      GL.uniform1f(GLU.uShape, o.shape);
+      GL.uniform1f(GLU.uInvert, o.invert);
+      GL.uniform3fv(GLU.uInk, ink);
+      GL.uniform3fv(GLU.uPaper, paper);
+      GL.drawArrays(GL.TRIANGLES, 0, 3);
+    };
+  };
+}
+
+/* ---------------- the windblown pixel daisy ----------------
+   Pixel Bloom's flower: a small daisy of flat pixel swatches anchored
+   off the lower-right corner, in a breeze from the right with a gust every ~7s. The stem bends
+   from its base, the petals flutter, and the leeward edge comes apart into loose squares.
+   `paint(t)` draws it and returns the wind; `shed()` hands back a petal square torn away. */
+function daisy(COL) {
+  const cell = 3, fx = W - 120, fy = H - 140, L = 30;      /* anchored off the corner, never clipped */
+  const baseY = H + 20;
+  const cells = sampleFlower(cell, fx, fy, L, 10, H - fy + 20);
+  const parts = cells.map((c, i) => {
+    const n = hash01(i), n2 = hash01(i * 7 + 3);
+    const d = (-(c.x - fx) * 0.7 - (c.y - fy) * 0.6) / L + (n - 0.5) * 0.9;   /* leeward edge frays */
+    const pal = COL[c.kind];
+    const hgt = Math.max(0, Math.min(1.25, (baseY - c.y) / (baseY - fy)));
+    return { ...c, n, n2, d, hgt, col: pal[Math.floor(n2 * pal.length)] };
+  });
+  const petals = parts.filter((p) => p.kind === "petal" && p.d < 0.45);
+  const wind = (t) => {
+    const breeze = 0.35 + 0.2 * Math.sin(t * 0.0007) + 0.12 * Math.sin(t * 0.0019 + 1);
+    const ph = (t % 7000) / 2200;                           /* a gust, 2.2s of every 7 */
+    const gust = ph < 1 ? Math.pow(Math.sin(Math.PI * ph), 2) : 0;
+    return { w: breeze + gust * 0.9, gust };
+  };
+  let w = 0;
+  const bendAt = (p) => -w * 13 * p.hgt * p.hgt;           /* the stem bends from its base */
+  return {
+    cell,
+    head: () => [fx - w * 13, fy],
+    paint(t) {
+      const wd = wind(t); w = wd.w;
+      for (const p of parts) {
+        if (p.d > 1.05) continue;
+        let x = p.x + bendAt(p), y = p.y + w * 1.5 * p.hgt * p.hgt * p.hgt;
+        let s = cell - 1, a = 0.95;
+        if (p.kind !== "stem") x += Math.sin(t * 0.006 + p.n * TAU) * w * 1.1;   /* flutter */
+        if (p.d > 0.45) {                                   /* the loose ones, streaming downwind */
+          const k = (p.d - 0.45) / 0.6;
+          x -= k * (16 + 26 * p.n) * (0.6 + w * 0.8) - Math.sin(t * 0.0011 + p.n * TAU) * 3;
+          y -= k * (10 + 16 * p.n2) - Math.cos(t * 0.0009 + p.n2 * TAU) * 3;
+          a = 0.95 - k * 0.55;
+          s *= 1 - k * 0.3;
+        }
+        g2.globalAlpha = a;
+        g2.fillStyle = p.col;
+        g2.fillRect(Math.round(x), Math.round(y), s, s);   /* whole pixels: crisp squares */
+      }
+      g2.globalAlpha = 1;
+      return wd;
+    },
+    shed() {
+      const p = petals[Math.floor(Math.random() * petals.length)];
+      return p ? { x: p.x + bendAt(p), y: p.y, col: p.col } : null;
+    },
+  };
+}
+
+/* ---------------- Pixel Flow's ribbon ----------------
+   The "FLOW" poster as a moving ribbon of grain: deep blue at its head, through violet and
+   coral, to a gold tail. Two passes. The first works out colour and density on a small canvas
+   (a soft sum of beads laid along an undulating spline); the second samples it smoothly at
+   full resolution and stipples every screen pixel against a grain threshold fixed to that
+   pixel, so the grain is film-fine and flows with the ribbon instead of fizzing — and the
+   costly part runs on a few thousand pixels, not millions. */
+const FLOW_DENSITY_FRAG = `
+precision mediump float;
+uniform vec2 uRes;
+uniform vec4 uB[40];
+vec3 ramp(float s){
+  vec3 y = vec3(0.97, 0.80, 0.38), o = vec3(0.96, 0.52, 0.24), r = vec3(0.90, 0.32, 0.30);
+  vec3 v = vec3(0.42, 0.27, 0.62), b = vec3(0.13, 0.29, 0.72), d = vec3(0.06, 0.17, 0.52);
+  if (s < 0.18) return mix(y, o, s / 0.18);
+  if (s < 0.34) return mix(o, r, (s - 0.18) / 0.16);
+  if (s < 0.48) return mix(r, v, (s - 0.34) / 0.14);
+  if (s < 0.66) return mix(v, b, (s - 0.48) / 0.18);
+  return mix(b, d, (s - 0.66) / 0.34);
+}
+void main(){
+  vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  float wsum = 0.0, ssum = 0.0;
+  for (int i = 0; i < 40; i++) {
+    vec4 b = uB[i];
+    vec2 d = p - b.xy;
+    float g = exp(-dot(d, d) / (b.z * b.z));
+    wsum += g; ssum += g * b.w;
+  }
+  float dens = 1.0 - exp(-wsum * 1.1);
+  vec3 col = ramp(ssum / max(wsum, 1e-4)) * (0.8 + 0.2 * (1.0 - dens));
+  gl_FragColor = vec4(col, dens);
+}`;
+const FLOW_GRAIN_FRAG = `
+precision mediump float;
+uniform vec2 uRes;
+uniform sampler2D uField;
+uniform vec3 uPaper;
+float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+void main(){
+  vec2 q = floor(gl_FragCoord.xy);
+  vec4 f = texture2D(uField, gl_FragCoord.xy / uRes);
+  float dens = f.a;
+  vec3 paper = uPaper * (0.986 + 0.028 * h2(q * 1.73 + 11.0));
+  vec3 haze = mix(paper, f.rgb, dens * 0.24);
+  float on = step(h2(q), pow(dens, 1.25) * 0.94);
+  gl_FragColor = vec4(mix(haze, f.rgb, on), 1.0);
+}`;
+let FLOWD = null, FLOWG = null, FLOWFB = null;
+
+/* ---------------- the backgrounds ---------------- */
+const MAKERS = {
+
+  "bloom-bots": botsMaker(false),
+  "bloom-bots-night": botsMaker(true),
+
+  "bloom-halftone-spot": halftoneMaker("bloom-halftone-spot"),
+
+  /* Brand Streak Soft: Vivek's Brand Streak (a strip of brand-green blots stretched into
+     panning streaks) rebuilt quiet. It stands on the page's own paper; the streaks run in five
+     soft bands down the page with clear paper between, eased where the hero sits; the blots
+     are fewer and softer, the scan lines barely there, and the whole field breathes a few
+     pixels over twenty seconds. Painted once into a cache; each frame only places it. */
+  "bloom-streak"(bg, dark) {
+    const LIME = "204,245,113", SHADE = dark ? "120,160,70" : "94,138,46", LIGHT = dark ? "60,70,56" : "255,255,255";
+    const rand = (() => { let a = 27; return () => (a = (a * 16807) % 2147483647) / 2147483647; })();
+    const cache = document.createElement("canvas");
+    cache.width = Math.round(W * DPR); cache.height = Math.round((H + 16) * DPR);
+    const c = cache.getContext("2d");
+    c.scale(DPR, DPR);
+    const strip = document.createElement("canvas"); strip.width = 48; strip.height = 240;
+    const s = strip.getContext("2d");
+    const blots = [[LIME, 26, dark ? 0.35 : 0.55], [SHADE, 18, dark ? 0.22 : 0.18], [LIGHT, 16, 0.5]];
+    for (let i = 0; i < 30; i++) {
+      const [ink, size, strength] = blots[i % blots.length];
+      const x = rand() * 48;
+      const y = rand() * 240;                               /* across the whole height */
+      const r = size * (0.45 + rand() * 0.7);
+      const a = strength * (0.5 + rand() * 0.5);
+      const g = s.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, `rgba(${ink},${a})`); g.addColorStop(0.55, `rgba(${ink},${a * 0.5})`); g.addColorStop(1, `rgba(${ink},0)`);
+      s.fillStyle = g; s.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
+    c.drawImage(strip, 0, 0, 48, 240, 0, 0, W, H + 16);
+    for (let y = 0; y < H + 16; y++) {                      /* scan lines, a whisper */
+      const a = rand();
+      if (a < 0.72) continue;
+      c.globalAlpha = (a - 0.72) * 0.14;
+      c.fillStyle = rand() < 0.5 ? `rgb(${LIGHT})` : `rgb(${SHADE})`;
+      c.fillRect(0, y, W, 1);
+    }
+    c.globalAlpha = 1;
+    /* bands, not a wash: five soft horizontal bands of differing strength down the page, with
+       clear paper between them (Deepak: spread across the page, never filling it) */
+    const BANDS = [[0.07, 0.05, 0.75], [0.27, 0.035, 0.45], [0.47, 0.06, 0.5], [0.67, 0.045, 0.65], [0.88, 0.07, 0.9]];
+    c.globalCompositeOperation = "destination-in";
+    const m = c.createLinearGradient(0, 0, 0, H + 16);
+    for (let s = 0; s <= 100; s++) {
+      const y = s / 100;
+      let a = 0;
+      for (const [cy, hw, k] of BANDS) {
+        const d = Math.abs(y - cy) / hw;
+        if (d < 1.6) a = Math.max(a, k * (d < 1 ? 1 - d * d * 0.5 : 0.5 * Math.max(0, (1.6 - d) / 0.6)));
+      }
+      m.addColorStop(y, `rgba(0,0,0,${a.toFixed(3)})`);
+    }
+    c.fillStyle = m; c.fillRect(0, 0, W, H + 16);
+    /* and eased where the hero sits, so its words stay on clean paper */
+    c.globalCompositeOperation = "destination-out";
+    c.save(); c.translate(W / 2, H * 0.36); c.scale(1, 0.55);
+    const hz = c.createRadialGradient(0, 0, 0, 0, 0, W * 0.34);
+    hz.addColorStop(0, "rgba(0,0,0,0.55)"); hz.addColorStop(1, "rgba(0,0,0,0)");
+    c.fillStyle = hz; c.fillRect(-W * 0.34, -W * 0.34, W * 0.68, W * 0.68);
+    c.restore();
+    c.globalCompositeOperation = "source-over";
+    const draw = (t) => {
+      g2.fillStyle = bg; g2.fillRect(0, 0, W, H);
+      const breathe = 8 + Math.sin(t * 0.00031) * 8;        /* ~20s, a few pixels */
+      g2.drawImage(cache, 0, -breathe, W, H + 16);
+    };
+    draw.fps = 12;                                          /* it only breathes */
+    return draw;
+  },
+
+  /* ASCII Bloom (Deepak's "halftone ascii" video): a softly lit flower is painted each frame onto
+     a tiny canvas, one pixel per glyph cell, then read back — every cell becomes a glyph picked
+     by brightness (△ ▽ light, C Z O darker) in the colour sampled there, over a two-layer blur
+     of the same canvas for the glow. Each petal is lit on its own (dark at its base, pale rim,
+     darker veins) so the glyphs vary like the video's; leaves are pointed with a midrib. The
+     flower turns and sways on the right rail and grows up out of the letters on load; every
+     ~9s a render sweep passes down it, scrambling and brightening the glyphs; the HUD types
+     itself in with a block cursor, and RENDER counts up as the flower grows. */
+  "bloom-ascii"() {
+    const cw = 8, chh = 10;                                /* glyph cell */
+    const cols = Math.ceil(W / cw), rows = Math.ceil(H / chh);
+    const src = document.createElement("canvas"); src.width = cols; src.height = rows;
+    const sx = src.getContext("2d", { willReadFrequently: true });
+    const glow = document.createElement("canvas"); glow.width = cols; glow.height = rows;
+    const gx2 = glow.getContext("2d");
+    const P = Math.min(W, H) * 0.155;                      /* petal length */
+    const noise = new Float32Array(cols * rows);
+    for (let i = 0; i < noise.length; i++) noise[i] = hash01(i * 1.37 + 5);
+    const SCRAMBLE = "△▽CZO+*#";
+    const LEFT_LOW = ["CHARSET: C Z", "PETALS: 05", "STEM: VERTICAL", "MODE: TEXT TO IMAGE"];
+    const RIGHT = ["GROWN FROM LETTERS", "SOFT BLOOM", "MADE OF CODE", "QUIET BLUE"];
+    let t0 = null;
+    function leaf(len, wid) {                              /* a pointed leaf along +x */
+      sx.beginPath();
+      sx.moveTo(0, 0);
+      sx.quadraticCurveTo(len * 0.45, -wid, len, 0);
+      sx.quadraticCurveTo(len * 0.45, wid, 0, 0);
+    }
+    function paint(t) {
+      sx.setTransform(1, 0, 0, 1, 0, 0);
+      sx.clearRect(0, 0, cols, rows);
+      sx.setTransform(1 / cw, 0, 0, 1 / chh, 0, 0);       /* draw in screen px */
+      const cx0 = W * 0.84, cy0 = H * 0.41;
+      const sway = Math.sin(t * 0.00035) * 0.12;
+      const turn = 0.8 + 0.2 * Math.cos(t * 0.00028);      /* the slow 3D turn */
+      /* the stem: a dark body with a lit edge */
+      sx.lineCap = "round";
+      const stemPath = () => {
+        sx.beginPath(); sx.moveTo(cx0, cy0);
+        sx.quadraticCurveTo(cx0 - 10 + sway * 40, cy0 + (H - cy0) * 0.5, cx0 - 4, H + 20);
+      };
+      sx.strokeStyle = "#4A6427"; sx.lineWidth = 12; stemPath(); sx.stroke();
+      sx.save(); sx.translate(-3, 0); sx.strokeStyle = "#86A54C"; sx.lineWidth = 4; stemPath(); sx.stroke(); sx.restore();
+      /* the leaves: pointed, a light face, a dark midrib */
+      for (const [ly, side] of [[0.55, -1], [0.66, 1]]) {
+        const lx = cx0 - 6 + sway * 25, lyy = cy0 + (H - cy0) * ly;
+        sx.save(); sx.translate(lx, lyy); sx.rotate((side < 0 ? Math.PI : 0) + side * -0.55 + sway);
+        const lg = sx.createLinearGradient(0, -P * 0.2, 0, P * 0.2);
+        lg.addColorStop(0, "#9CB85C"); lg.addColorStop(0.5, "#6E8D38"); lg.addColorStop(1, "#4C6A26");
+        sx.fillStyle = lg; leaf(P * 1.05, P * 0.24); sx.fill();
+        sx.strokeStyle = "#3E5620"; sx.lineWidth = 3;
+        sx.beginPath(); sx.moveTo(0, 0); sx.quadraticCurveTo(P * 0.5, -P * 0.02, P * 1.0, 0); sx.stroke();
+        sx.restore();
+      }
+      /* the petals, back to front, each lit on its own */
+      sx.save(); sx.translate(cx0, cy0); sx.rotate(sway); sx.scale(turn, 1);
+      for (let k = 0; k < 5; k++) {
+        const a = -Math.PI / 2 + k * TAU / 5 + Math.sin(t * 0.0006 + k) * 0.05;
+        const depth = 0.5 + 0.5 * Math.sin(a + t * 0.00028); /* petals turned away read darker */
+        sx.save(); sx.rotate(a);
+        const pg = sx.createRadialGradient(P * 0.1, 0, P * 0.05, P * 0.55, 0, P * 0.7);
+        pg.addColorStop(0, "#0F2E72");
+        pg.addColorStop(0.45, depth > 0.5 ? "#2A64C8" : "#2154AE");
+        pg.addColorStop(0.82, depth > 0.5 ? "#5A96EA" : "#4880D6");
+        pg.addColorStop(1, "#A9CCFF");
+        sx.beginPath(); sx.ellipse(P * 0.52, 0, P * 0.6, P * 0.47, 0, 0, TAU);
+        sx.fillStyle = pg; sx.fill();
+        sx.strokeStyle = "rgba(214,232,255,0.85)"; sx.lineWidth = 4; sx.stroke();   /* the rim */
+        sx.strokeStyle = "rgba(24,56,128,0.55)"; sx.lineWidth = 3;                  /* the veins */
+        for (const v of [-0.28, 0, 0.28]) {
+          sx.beginPath(); sx.moveTo(P * 0.12, 0);
+          sx.quadraticCurveTo(P * 0.55, v * P * 0.55, P * 0.95, v * P * 0.75); sx.stroke();
+        }
+        sx.restore();
+      }
+      /* the heart: a ring of pollen on a dark eye */
+      const hg = sx.createRadialGradient(0, 0, 0, 0, 0, P * 0.3);
+      hg.addColorStop(0, "#4A2E14"); hg.addColorStop(0.3, "#9C6A24"); hg.addColorStop(0.7, "#EDB84C"); hg.addColorStop(1, "#C98A2C");
+      sx.fillStyle = hg; sx.beginPath(); sx.arc(0, 0, P * 0.3, 0, TAU); sx.fill();
+      sx.restore();
+    }
+    function typeLines(lines, x, y, align, start, t, live) {
+      g2.font = "500 11px Inter, system-ui, sans-serif";
+      g2.textAlign = align; g2.textBaseline = "top";
+      let clock = start, cursorAt = null;
+      lines.forEach((ln, i) => {
+        const txt = typeof ln === "function" ? ln() : ln;
+        const shown = REDUCED ? txt.length : Math.max(0, Math.min(txt.length, Math.floor((t - clock) / 38)));
+        const done = t >= clock + txt.length * 38;
+        clock += txt.length * 38 + 220;
+        if (!shown) return;
+        g2.fillStyle = `rgba(255,255,255,${i < 2 ? 0.9 : 0.64})`;
+        g2.fillText(txt.slice(0, shown), x, y + i * 17);
+        if (!done || i === lines.length - 1) cursorAt = { i, w: g2.measureText(txt.slice(0, shown)).width };
+      });
+      if (live && cursorAt && !REDUCED && Math.floor(t / 520) % 2 === 0) { /* the block cursor */
+        const cxp = align === "right" ? x + 3 : x + cursorAt.w + 3;
+        g2.fillStyle = "rgba(255,255,255,0.75)";
+        g2.fillRect(cxp, y + cursorAt.i * 17 + 1, 6, 11);
+      }
+      g2.textAlign = "left";
+    }
+    const draw = (t) => {
+      if (t0 === null) t0 = t;
+      const el = t - t0;
+      /* the sky, with a soft vignette */
+      const sky = g2.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, "#2F5799"); sky.addColorStop(0.55, "#6C96CC"); sky.addColorStop(1, "#5F82B3");
+      g2.fillStyle = sky; g2.fillRect(0, 0, W, H);
+      const vig = g2.createRadialGradient(W * 0.55, H * 0.45, Math.min(W, H) * 0.35, W * 0.55, H * 0.45, Math.max(W, H) * 0.75);
+      vig.addColorStop(0, "rgba(10,24,56,0)"); vig.addColorStop(1, "rgba(10,24,56,0.28)");
+      g2.fillStyle = vig; g2.fillRect(0, 0, W, H);
+      paint(t);
+      /* the glow: the same painting, scaled up soft, wide then tight */
+      gx2.clearRect(0, 0, cols, rows);
+      gx2.filter = "blur(1.8px)"; gx2.globalAlpha = 0.62; gx2.drawImage(src, 0, 0);
+      gx2.filter = "blur(0.6px)"; gx2.globalAlpha = 0.38; gx2.drawImage(src, 0, 0);
+      gx2.filter = "none"; gx2.globalAlpha = 1;
+      g2.save(); g2.imageSmoothingEnabled = true; g2.globalAlpha = 0.42;
+      g2.drawImage(glow, 0, 0, W, H);
+      g2.restore();
+      /* the letters */
+      const img = sx.getImageData(0, 0, cols, rows).data;
+      const grow = REDUCED ? 2 : Math.min(2, el / 1400);    /* rises from the floor */
+      const cyc = (el % 9000) / 1600;                       /* the render sweep, every 9s */
+      const sweepY = REDUCED || cyc > 1 ? -1 : cyc * rows * 1.15 - rows * 0.08;
+      g2.font = `600 ${chh}px 'IBM Plex Mono', monospace`;
+      g2.textBaseline = "top";
+      const flick = Math.floor(t / 70);
+      for (let y = 0; y < rows; y++) {
+        const fromFloor = (rows - y) / rows;
+        const inSweep = sweepY >= 0 && Math.abs(y - sweepY) < 3.5;
+        for (let x = 0; x < cols; x++) {
+          const k = (y * cols + x) * 4, a = img[k + 3];
+          if (a < 70) continue;
+          const n = noise[y * cols + x];
+          if (fromFloor > grow - n * 0.35) continue;
+          const r = img[k], gg = img[k + 1], b = img[k + 2];
+          const L = (0.3 * r + 0.59 * gg + 0.11 * b) / 255;
+          let ch, lift = 0.16;                             /* glyphs read a touch lighter than the paint */
+          if (inSweep) { ch = SCRAMBLE[(flick + x * 13 + y * 7) % SCRAMBLE.length]; lift = 0.62; }
+          else if (n > 0.985 && ((flick + x * 7 + y) % 23) === 0) ch = "+";   /* a stray re-render */
+          else if (L > 0.6) ch = (x + y) & 1 ? "▽" : "△";
+          else if (L > 0.44) ch = "C";
+          else if (L > 0.3) ch = "Z";
+          else ch = "O";
+          g2.globalAlpha = Math.min(1, a / 255) * (0.86 + 0.14 * n);
+          g2.fillStyle = `rgb(${r + (255 - r) * lift | 0},${gg + (255 - gg) * lift | 0},${b + (255 - b) * lift | 0})`;
+          g2.fillText(ch, x * cw, y * chh);
+        }
+      }
+      g2.globalAlpha = 1;
+      /* the captions, typing themselves in; RENDER counts up with the growth */
+      const pct = Math.round(Math.min(1, grow / 1.35) * 100);
+      typeLines(["SCENE 01", "LOG REC 07", "SUBJECT: BLUE BLOOM", () => `RENDER: ASCII ${pct}%`], 32, H * 0.16, "left", 600, el, true);
+      typeLines(LEFT_LOW, 32, H * 0.7, "left", 3400, el, false);
+      typeLines(RIGHT, W - 32, 96, "right", 1900, el, false);
+    };
+    draw.fps = 24;
+    return draw;
+  },
+
+  /* Pixel Stretch (the slit-scan references: the runner, the man with the cane): small bots
+     travelling fast along lanes above and below the hero, each dragging a smear made by
+     stretching its own back-edge pixels into horizontal bands — solid at the body, thinning
+     to nothing at the tail. Trails are pre-rendered once per sprite and direction. */
+  "bloom-stretch"(bg, dark) {
+    const c = 2;
+    const KINDS = ["carry", "push", "flag", "kid", "carry", "push", "flag"];
+    const LANES = [
+      { fy: 0.06, dir: 1, speed: 0.32, trail: 190 },
+      { fy: 0.15, dir: -1, speed: 0.46, trail: 240 },
+      { fy: 0.71, dir: 1, speed: 0.55, trail: 280 },
+      { fy: 0.79, dir: -1, speed: 0.38, trail: 210 },
+      { fy: 0.865, dir: 1, speed: 0.62, trail: 320 },
+      { fy: 0.94, dir: -1, speed: 0.5, trail: 260 },
+    ];
+    /* the slit-scan smear for one sprite frame: each row's back pixel, stretched */
+    function trailFor(sp, len) {
+      const tc = document.createElement("canvas");
+      tc.width = len; tc.height = sp.h * c;
+      const tx = tc.getContext("2d");
+      const back = new Map();                              /* row → leftmost (back) cell */
+      for (const cl of sp.cells) {
+        const b = back.get(cl.y);
+        if (!b || cl.x < b.x) back.set(cl.y, cl);
+      }
+      for (const [y, cl] of back) {
+        const n = hash01(y * 17 + sp.w);
+        const L = len * (0.78 + 0.22 * n);                 /* ragged band lengths */
+        const g = tx.createLinearGradient(len, 0, len - L, 0);
+        g.addColorStop(0, cl.col);
+        g.addColorStop(0.6, cl.col);                       /* a solid block first, like the refs */
+        g.addColorStop(1, "rgba(255,255,255,0)");
+        tx.globalAlpha = 0.82 + 0.18 * n;
+        tx.fillStyle = g;
+        tx.fillRect(len - L, y * c, L, c);
+      }
+      return tc;
+    }
+    const riders = LANES.map((ln, i) => {
+      const kind = KINDS[i % KINDS.length];
+      const accent = BOT_ACCENTS[(i * 3 + 1) % BOT_ACCENTS.length];
+      const frames = [0, 1].map((f) => {
+        const sp = botCached(kind, accent, f, dark);
+        return { sp, trail: trailFor(sp, ln.trail) };
+      });
+      return { ...ln, frames, x0: hash01(i * 7 + 3) * W, ph: i * 1.7 };
+    });
+    return (t) => {
+      g2.fillStyle = bg; g2.fillRect(0, 0, W, H);
+      g2.fillStyle = dark ? "rgba(30,34,32,0.3)" : "rgba(232,229,222,0.55)"; /* warm studio paper */
+      g2.fillRect(0, 0, W, H);
+      for (const r of riders) {
+        const fr = r.frames[Math.floor(t / 110 + r.ph) & 1]; /* quick legs */
+        const sp = fr.sp, wpx = sp.w * c, hpx = sp.h * c;
+        const span = W + r.trail + wpx * 2;
+        const travel = ((r.x0 + t * r.speed) % span) - r.trail - wpx;
+        const x = r.dir > 0 ? travel : W - travel - wpx;
+        const y = Math.round(r.fy * H);
+        g2.save();
+        if (r.dir < 0) {                                   /* mirror the whole rider */
+          g2.translate(x + wpx, 0); g2.scale(-1, 1); g2.translate(-x, 0);
+        }
+        g2.drawImage(fr.trail, Math.round(x - r.trail), y);
+        g2.fillStyle = dark ? "rgba(0,0,0,0.28)" : "rgba(84,90,84,0.14)";
+        g2.beginPath();
+        g2.ellipse(x + wpx * 0.5, y + hpx + 1.5, wpx * 0.6, 2.5, 0, 0, TAU);
+        g2.fill();
+        for (const cl of sp.cells) {
+          g2.fillStyle = cl.col;
+          g2.fillRect(Math.round(x) + cl.x * c, y + cl.y * c, c, c);
+        }
+        g2.restore();
+      }
+    };
+  },
+
+  /* The dissolving walker: one figure built of squares striding on the right, with echoes of
+     itself trailing left at deepening dissolution — fullest beside it, bare specks at the far
+     edge — plus stray squares hanging in the air. From Deepak's pixel-walker reference. */
+  "bloom-walker"(bg, dark) {
+    const GW = 44, GH = 66;                               /* silhouette grid */
+    const cpx = 3.5;                                      /* px per grid cell */
+    /* paint one walking pose onto a tiny canvas and read the cells back */
+    function pose(step) {
+      const c = document.createElement("canvas");
+      c.width = GW; c.height = GH;
+      const x = c.getContext("2d");
+      const R = (px, py, w, h, col) => { x.fillStyle = col; x.fillRect(px, py, w, h); };
+      const BEANIE = "#26262A", SKIN = "#D9A678",
+            JKT = dark ? "#D9A648" : "#E2A63F", JKT2 = dark ? "#C2913C" : "#C98F33",
+            JEAN = dark ? "#5580A3" : "#3F6E93", SHOE = "#C9A23F", SOLE = "#2A2A28";
+      R(17, 2, 10, 5, BEANIE);                            /* beanie */
+      R(18, 7, 8, 4, SKIN);                               /* face */
+      R(14, 11, 16, 17, JKT);                             /* jacket */
+      R(14, 11, 4, 17, JKT2);                             /* back of the jacket, shaded */
+      if (step) { R(10, 13, 5, 12, JKT2); R(29, 14, 5, 11, JKT); } /* arms swinging */
+      else { R(11, 15, 5, 11, JKT); R(28, 13, 5, 12, JKT2); }
+      R(15, 28, 14, 7, JEAN);                             /* hips */
+      if (step) {                                         /* stride A */
+        R(16, 35, 6, 20, JEAN); R(14, 55, 8, 4, SOLE); R(14, 53, 8, 2, SHOE);
+        R(24, 35, 6, 16, JEAN); R(26, 51, 8, 3, SHOE); R(26, 54, 8, 3, SOLE);
+      } else {                                            /* stride B */
+        R(23, 35, 6, 20, JEAN); R(23, 55, 8, 4, SOLE); R(23, 53, 8, 2, SHOE);
+        R(13, 35, 6, 17, JEAN); R(9, 52, 8, 3, SHOE); R(9, 55, 8, 3, SOLE);
+      }
+      const im = x.getImageData(0, 0, GW, GH).data;
+      const cells = [];
+      for (let gy = 0; gy < GH; gy++) for (let gx = 0; gx < GW; gx++) {
+        const k = (gy * GW + gx) * 4;
+        if (im[k + 3] > 60) cells.push({ gx, gy, col: `rgb(${im[k]},${im[k + 1]},${im[k + 2]})` });
+      }
+      return cells;
+    }
+    const poseA = pose(0), poseB = pose(1);
+    const INKMIX = dark ? [220, 222, 218] : [58, 58, 54]; /* far echoes fade toward ink */
+    function mixInk(col, k) {
+      const m = col.match(/\d+/g).map(Number);
+      return `rgb(${m.map((v, i2) => Math.round(v + (INKMIX[i2] - v) * k)).join(",")})`;
+    }
+    /* one echo stage, precomputed: offsets frozen, only a faint drift animates */
+    function stage(cells, s, seed) {
+      const KEEP = [1, 0.8, 0.56, 0.36, 0.2][s], OFF = [0, 13, 28, 44, 62][s];
+      const FADE = [0, 0.12, 0.3, 0.52, 0.72][s], A = [0.98, 0.85, 0.7, 0.55, 0.42][s];
+      const out = [];
+      cells.forEach((cl, i) => {
+        const n = hash01(i * 7.3 + seed), n2 = hash01(i * 13.7 + seed + 4), n3 = hash01(i * 3.1 + seed + 9);
+        if (n > KEEP) return;
+        const ang = n2 * TAU;
+        out.push({
+          x: cl.gx * cpx + Math.cos(ang) * OFF * n3, y: cl.gy * cpx + (Math.sin(ang) - 0.4) * OFF * n3,
+          s: cpx * (1 - 0.18 * s * n), a: A * (0.75 + 0.25 * n2),
+          col: mixInk(cl.col, FADE * (0.7 + 0.3 * n)), ph: n * TAU,
+        });
+      });
+      for (let f = 0; f < 6 + s * 5; f++) {               /* stray squares in the air */
+        const n = hash01(f * 31 + seed + 17), n2 = hash01(f * 11 + seed + 23);
+        out.push({
+          x: (n - 0.2) * GW * cpx * 1.5, y: n2 * GH * cpx * 0.9 - 14,
+          s: cpx * (0.8 + n * 1.4), a: 0.25 + 0.3 * n2,
+          col: mixInk(n > 0.6 ? "rgb(63,110,147)" : n > 0.3 ? "rgb(226,166,63)" : "rgb(38,38,42)", FADE),
+          ph: n * TAU,
+        });
+      }
+      return out;
+    }
+    const figW = GW * cpx, figH = GH * cpx;
+    /* the lineup: solid walker on the right, echoes dispersing behind him */
+    const figs = [
+      { fx: 0.04, st: stage(poseB, 4, 11) }, { fx: 0.24, st: stage(poseA, 3, 7) },
+      { fx: 0.45, st: stage(poseB, 2, 5) }, { fx: 0.645, st: stage(poseA, 1, 3) },
+    ];
+    const mainA = stage(poseA, 0, 1), mainB = stage(poseB, 0, 1);
+    return (t) => {
+      g2.fillStyle = bg; g2.fillRect(0, 0, W, H);
+      g2.fillStyle = dark ? "rgba(30,34,32,0.35)" : "rgba(226,228,226,0.5)";
+      g2.fillRect(0, 0, W, H);
+      const baseY = H - figH - 14;
+      const draw = (st, fx, solid) => {
+        const bx = fx * W;
+        g2.fillStyle = dark ? "rgba(0,0,0,0.3)" : "rgba(80,84,80,0.12)";
+        g2.beginPath();
+        g2.ellipse(bx + figW * 0.5, baseY + figH + 4, figW * 0.52, 5, 0, 0, TAU);
+        g2.fill();
+        for (const p of st) {
+          const dr = solid ? 0 : Math.sin(t * 0.0002 + p.ph) * 2.5;
+          g2.globalAlpha = p.a;
+          g2.fillStyle = p.col;
+          g2.fillRect(bx + p.x + dr, baseY + p.y + dr * 0.5, p.s, p.s);
+        }
+        g2.globalAlpha = 1;
+      };
+      for (const f of figs) draw(f.st, f.fx, false);
+      draw(Math.floor(t / 420) & 1 ? mainB : mainA, 0.85, true);
+    };
+  },
+
+  "bloom-mosaic-festive": mosaicMaker(FESTIVE, FESTIVE_PAL, true),
+  "bloom-mosaic-launch": mosaicMaker(LAUNCH, LAUNCH_PAL),
+
+  /* Pixel Bloom: the windblown daisy (see daisy()), and each gust tears a few petals away to
+     tumble left and fade. */
+  "bloom-pixel"(bg, dark) {
+    const COL = dark
+      ? { petal: ["#C98AA4", "#B97694", "#D9A5BB"], core: ["#C9A24A"], stem: ["#8FB55C"], leaf: ["#A3C877", "#B8DE8A"] }
+      : { petal: ["#F2B8CD", "#EBA0BE", "#F7D2DF"], core: ["#E3B64E"], stem: ["#A8CE6B"], leaf: ["#C5E59A", "#D6FBA4"] };
+    const flower = daisy(COL);
+    const flying = [];
+    let lastT = null;
+    return (t) => {
+      ground(bg);
+      const dt = lastT === null ? 0 : Math.min(80, t - lastT);
+      lastT = t;
+      const { w, gust } = flower.paint(t);
+      if (gust > 0.35 && flying.length < 40 && Math.random() < gust * dt * 0.012) {
+        const f = flower.shed();
+        if (f) flying.push({ ...f, vx: -(0.05 + Math.random() * 0.07), vy: -0.01 + Math.random() * 0.02, age: 0, life: 2200 + Math.random() * 1600, ph: Math.random() * TAU });
+      }
+      for (let i = flying.length - 1; i >= 0; i--) {
+        const f = flying[i];
+        f.age += dt;
+        if (f.age > f.life) { flying.splice(i, 1); continue; }
+        f.x += f.vx * dt * (0.6 + w); f.y += (f.vy + Math.sin(f.age * 0.006 + f.ph) * 0.02) * dt;
+        const k = f.age / f.life;
+        g2.globalAlpha = 0.9 * (1 - k);
+        g2.fillStyle = f.col;
+        const s = Math.max(1, (flower.cell - 1) * (1 - k * 0.5));
+        g2.fillRect(Math.round(f.x), Math.round(f.y), s, s);
+      }
+      g2.globalAlpha = 1;
+    };
+  },
+
+  /* Festive Pixel: Festive Mosaic's whole scene told in Pixel Bloom's way, on Bloom Blur's wash.
+     The winter sky with its twinkling stars, the snowbank village (houses with lit windows and
+     smoking chimneys, snow-topped pines and firs), the Christmas tree with its star and gifts,
+     and Santa dropping a gift or two — every one of them made of the daisy's flat swatches and
+     standing in its breeze. Small life keeps it going: robins flit in, perch on rooftops, pine
+     tips and the tree, hop, and take off when a strong gust hits; a snowman's scarf streams
+     downwind; a shooting star crosses the sky now and then. A gust every ~7s bends the trees from their roots, flutters their tips, frays
+     their leeward edges and tears squares away to tumble left and fade. Snow and chimney smoke
+     stream downwind and gusts lift spindrift off the bank. */
+  "bloom-festive-pixel"(bg, dark) {
+    const cell = 3, P = 3;
+    const ease = (p) => 1 - Math.pow(1 - Math.max(0, Math.min(1, p)), 3);
+    const wind = (t) => {
+      const breeze = 0.35 + 0.2 * Math.sin(t * 0.0007) + 0.12 * Math.sin(t * 0.0019 + 1);
+      const ph = (t % 7000) / 2200;                          /* a gust, 2.2s of every 7 */
+      const gust = ph < 1 ? Math.pow(Math.sin(Math.PI * ph), 2) : 0;
+      return { w: breeze + gust * 0.9, gust };
+    };
+    /* every element is a set of swatches. Each knows its rest spot, how far up its own stem it
+       sits (hgt), how far it bends (amp) and flutters (flut), and how leeward it is (d): past a
+       threshold it comes loose and streams downwind, the daisy's fray */
+    const swatch = (x, y, col, n, o = {}) => ({ x, y, col, n, hgt: o.hgt ?? 0, amp: o.amp ?? 0, flut: o.flut ?? 0, d: o.d ?? -9, kind: o.kind || "", ph: n * TAU });
+    const frayOf = (x, y, mx, my, half, n) => (-(x - mx) * 0.8 - (y - my) * 0.35) / half + (n - 0.5) * 0.8;
+    let w = 0;
+    const bentX = (c) => c.x - w * c.amp * c.hgt * c.hgt;
+    function paint(c, t, thr, ox, oy, am) {
+      let x = bentX(c) + ox, y = c.y + oy, s = cell - 1, a = 0.95 * am;
+      if (c.flut) x += Math.sin(t * 0.005 + c.ph) * w * c.flut * c.hgt;
+      const q = (c.d - thr) / 0.45;
+      if (q > 0) {                                           /* loose, streaming downwind */
+        x -= q * (14 + 22 * c.n) * (0.6 + w * 0.8) - Math.sin(t * 0.0011 + c.ph) * 3;
+        y -= q * (8 + 12 * c.n) - Math.cos(t * 0.0009 + c.ph) * 2;
+        a *= 1 - q * 0.58; s *= 1 - Math.min(1, q) * 0.3;
+        if (a <= 0.02) return;
+      }
+      if (c.kind === "orn") a *= 0.7 + 0.3 * (0.5 + 0.5 * Math.sin(t * 0.003 + c.n * 40));
+      else if (c.kind === "win") a *= 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(t * 0.0013 + c.ph));
+      g2.globalAlpha = a;
+      g2.fillStyle = c.col;
+      g2.fillRect(Math.round(x), Math.round(y), s, s);       /* whole pixels: crisp squares */
+    }
+
+    /* the winter sky's stars: pixel dots and a few four-point sparkles, kept off the heading */
+    const stars = [];
+    for (let i = 0; i < 150; i++) {
+      const x = Math.round(hash01(i * 4.7 + 9) * W / 3) * 3, y = Math.round(Math.pow(hash01(i * 6.1 + 3), 1.4) * H * 0.55 / 3) * 3;
+      if (x > W * 0.3 && x < W * 0.7 && y > H * 0.2 && y < H * 0.4) continue;
+      stars.push({ x, y, big: hash01(i * 8.3 + 1) > 0.8, ph: hash01(i * 2.3 + 7) * TAU, sp: 0.0006 + hash01(i * 3.9) * 0.0012, gold: hash01(i * 5.5 + 2) > 0.55 });
+    }
+    const STAR = dark ? { gold: "#F2D27A", cool: "#DDE6F2" } : { gold: "#D9A93A", cool: "#7F98BC" };
+    /* snow in two layers, far and fine, near and quick, both carried by the wind */
+    const flakes = Array.from({ length: 120 }, (_, f) => {
+      const near = f >= 88;
+      return {
+        x0: hash01(f * 3.3 + 1) * W, y0: hash01(f * 7.7 + 2) * H, near,
+        v: near ? 0.02 + hash01(f * 5.1 + 3) * 0.014 : 0.007 + hash01(f * 5.1 + 3) * 0.009,
+        k: near ? 0.009 : 0.004, sway: near ? 6 : 3, ph: hash01(f * 2.2 + 5) * TAU,
+        s: near ? 2 : 1,                                   /* fine: snow is dust next to the swatches */
+      };
+    });
+
+    /* the snowbank along the floor, painted once */
+    const VH = 120, vy0 = H - VH;
+    const bank = document.createElement("canvas");
+    bank.width = Math.round(W * DPR); bank.height = Math.round(VH * DPR);
+    const bx = bank.getContext("2d"); bx.scale(DPR, DPR);
+    const tops = [];
+    for (let x = 0; x < W; x += P) {
+      const hgt = 9 + 6 * Math.sin(x * 0.011 + 1) + 4 * Math.sin(x * 0.029 + 2) + 2 * Math.sin(x * 0.071);
+      const top = VH - Math.max(4, Math.round(hgt / P) * P);
+      tops.push(top);
+      for (let y = top; y < VH; y += P) {
+        bx.fillStyle = y === top ? (dark ? "#C9D4E0" : "#C3D1E0") : (dark ? "#E8EEF4" : "#E3EAF2");
+        bx.fillRect(x, y, 2, 2);
+      }
+    }
+    const groundAt = (x0, x1) => vy0 + Math.min(...tops.slice(Math.max(0, Math.floor(x0 / P)), Math.floor(x1 / P) + 1)) + P;
+
+    /* the tree, off the lower-right corner, clear of Emmy */
+    const cx = W - 150, TH = 108, TW = 74, trunkH = 15;
+    const baseY = groundAt(cx - 40, cx + 34) + 2;
+    const crownTop = baseY - TH, crownH = TH - trunkH;
+    const C = dark
+      ? { needle: ["#6FAE63", "#5E9E5A", "#7DBB70", "#4E8E50"], orn: ["#F06060", "#F2C14E", "#7FA2E6", "#F29AB8"], snow: "#F2F6FA", trunk: "#8A6648", star: "#F6D365" }
+      : { needle: ["#5E9E5A", "#4E8E50", "#6FAE63", "#3F7E4A"], orn: ["#E04848", "#E8B13F", "#5B86D6", "#E887A6"], snow: "#DCE6F0", trunk: "#7A5A40", star: "#F2C14E" };
+    const TIERS = [[0, 0.45, 0.5], [0.25, 0.75, 0.78], [0.5, 1, 1]];
+    const tree = [];
+    const treeCell = (x, y, col, n, kind, leafy) => {
+      const hgt = Math.max(0, Math.min(1.2, (baseY - y) / TH));
+      const d = leafy ? (-(x - cx) * 0.8 - (y - (crownTop + crownH * 0.4)) * 0.35) / (TW * 0.5) + (n - 0.5) * 0.8 : -9;
+      if (d > 1.0) return;                                   /* the frayed-off tips */
+      tree.push(swatch(x, y, col, n, { hgt, amp: kind === "gift" ? 0 : 9, flut: leafy ? 0.8 : 0, d, kind }));
+    };
+    let k = 0;
+    for (let y = crownTop; y < crownTop + crownH; y += cell) {
+      const v = (y - crownTop) / crownH;
+      let hw = 0;
+      for (const [a, b, wf] of TIERS) if (v >= a && v <= b) hw = Math.max(hw, wf * (TW / 2) * (v - a) / (b - a));
+      for (let x = cx - hw; x <= cx + hw; x += cell) {
+        const n = hash01(k++ * 1.31 + 7);
+        const rim = Math.abs(x - cx) > hw - 5;
+        let kind = "needle", col = C.needle[Math.floor(hash01(k * 3.7) * 4)];
+        if (rim && n < 0.42) { kind = "snow"; col = C.snow; }
+        else if (!rim && n > 0.93) { kind = "orn"; col = C.orn[Math.floor(hash01(k * 5.3) * 4)]; }
+        treeCell(Math.round(x / cell) * cell, y, col, n, kind, true);
+      }
+    }
+    for (let y = crownTop + crownH; y < baseY; y += cell)        /* the trunk */
+      for (let x = cx - 3; x <= cx + 3; x += cell) treeCell(Math.round(x / cell) * cell, y, C.trunk, 0.5, "trunk", false);
+    const starY = crownTop - 6;
+    for (const [dx, dy] of [[0, -2], [-1, -1], [0, -1], [1, -1], [-2, 0], [-1, 0], [0, 0], [1, 0], [2, 0], [-1, 1], [1, 1]])
+      treeCell(Math.round(cx / cell) * cell + dx * cell, starY + dy * cell, C.star, 0.5, "star", false);
+    const gift = (gx, gw, gh, body, ribbon) => {                 /* a box with a ribbon cross */
+      for (let y = baseY - gh; y < baseY; y += cell)
+        for (let x = gx; x < gx + gw; x += cell) {
+          const rib = Math.abs(x - (gx + Math.floor(gw / 2 / cell) * cell)) < 2 || Math.abs(y - (baseY - gh + Math.floor(gh / 2 / cell) * cell)) < 2;
+          treeCell(x, y, rib ? ribbon : body, 0.5, "gift", false);
+        }
+    };
+    gift(cx - 39, 18, 15, dark ? "#E26A64" : "#D9534F", C.star);
+    gift(cx + 18, 15, 12, dark ? "#7FA2E6" : "#5B86D6", dark ? "#F2F2F2" : "#E9EEF4");
+
+    /* the village on the bank: houses stand rigid while the snow on their roofs frays; pines and
+       firs bend from the root like the big tree */
+    const VC = dark
+      ? { R: "#C25A50", W: "#9C8466", Y: "#F4C24E", D: "#5A3E2C", C: "#8A6A55", S: "#EEF3F8", G: "#4E9466", T: "#8A6648" }
+      : { R: "#B5483F", W: "#D8BE96", Y: "#F2B93E", D: "#6E4C34", C: "#8A6A55", S: "#D3DEEA", G: "#3F7E57", T: "#7A5A40" };
+    const HOUSE = ["......C....", "...SSSCS...", "..SSSSSSS..", ".SRRRRRRRS.", "SRRRRRRRRRS", ".WWWWWWWWW.", ".WYYWWWYYW.", ".WYYWDWYYW.", ".WWWWDWWWW."];
+    const PINE = ["...S...", "..SGS..", "..GGG..", ".SGGGS.", ".GGGGG.", "SGGGGGS", "GGGGGGG", "...T...", "...T..."];
+    const FIR = ["..S..", ".SGS.", ".GGG.", "SGGGS", "GGGGG", "..T.."];
+    const village = [], houses = [], perches = [];
+    const onRail = (x) => x < W * 0.22 || x > W * 0.72;          /* never behind the cards */
+    const place = (map, x0, isHouse) => {
+      const [pr, pc] = isHouse ? [1, 4] : [0, (map[0].length - 1) / 2];   /* the ridge, or the tip */
+      const sw = map[0].length * P, sh = map.length * P;
+      const base = groundAt(x0, x0 + sw), y0 = base - sh, mx = x0 + sw / 2, my = y0 + sh * 0.4;
+      map.forEach((row, y) => [...row].forEach((ch, x) => {
+        if (ch === ".") return;
+        const n = hash01(village.length * 1.73 + 11), px = x0 + x * P, py = y0 + y * P;
+        const leafy = ch === "S" || (!isHouse && ch === "G");
+        village.push(swatch(px, py, VC[ch], n, {
+          hgt: isHouse ? (ch === "S" ? 1 : 0) : (base - py) / sh, amp: isHouse ? 0 : 4, flut: leafy ? 0.6 : 0,
+          d: leafy ? frayOf(px, py, mx, my, sw * 0.5, n) : -9, kind: ch === "Y" ? "win" : "",
+        }));
+        if (y === pr && x === pc && onRail(px)) perches.push(village[village.length - 1]);
+      }));
+      if (isHouse) houses.push({ x: x0 + 6 * P, y: y0, ph: hash01(houses.length * 3.3) * TAU });
+    };
+    /* a snowman on the left rail, coal eyes and buttons, a carrot nose, a red scarf whose tail
+       streams downwind (painted each frame) */
+    const SNOWMAN = ["..kkk..", ".kkkkk.", ".oeweo.", "nnwwwo.", ".sssss.", ".owwwo.", "owwewwo", "owwwwwo", "owwewwo", ".owwwo."];
+    const SMC = dark
+      ? { k: "#2E2E34", o: "#8C9AAE", w: "#EEF3F8", e: "#2E2E34", n: "#F09450", s: "#E46A6A" }
+      : { k: "#3A3A40", o: "#AEBBCC", w: "#F4F7FA", e: "#3A3A40", n: "#E8843C", s: "#D94A4A" };
+    const smx = Math.round(W * 0.12 / P) * P, smBase = groundAt(smx, smx + 7 * P) + 2, smY = smBase - SNOWMAN.length * P;
+    const snowman = [];
+    SNOWMAN.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== ".") snowman.push(swatch(smx + x * P, smY + y * P, SMC[ch], 0.5)); }));
+    const zones = [[cx - 52, cx + 44], [smx - 14, smx + 7 * P + 12]];      /* the tree's spot, the snowman's */
+    let vx = 8;
+    for (let i = 0; vx < W - 40; i++) {
+      const z = zones.find(([z0, z1]) => vx + 33 > z0 && vx < z1);
+      if (z) { vx = z[1]; continue; }
+      const r = hash01(i * 7.1 + 3);
+      if (r < 0.36) { place(HOUSE, vx, true); vx += 11 * P; }
+      else if (r < 0.72) { place(PINE, vx, false); vx += 7 * P; }
+      else { place(FIR, vx, false); vx += 5 * P; }
+      vx += 9 + Math.round(hash01(i * 5.9 + 1) * 40);
+    }
+
+    /* perches on the tree too: the right-hand tips of its two lower tiers */
+    for (const v of [0.45, 0.75]) {
+      const ry = Math.round((crownTop + crownH * v) / cell) * cell;
+      const row = tree.filter((c) => (c.kind === "needle" || c.kind === "snow") && Math.abs(c.y - ry) < 2);
+      if (row.length) perches.push(row.reduce((m, c) => (c.x > m.x ? c : m)));
+    }
+    /* robins: three, flitting in from the right to a free perch, hopping now and then, and taking
+       off downwind when a strong gust hits (or when they've sat long enough) */
+    const ROBIN = { sit: ["yb...", ".bbbb", ".Rbbb", "..k.."], up: ["..bb.", "ybbbb", ".R..."], down: ["ybbbb", ".Rbb.", "..b.."] };
+    const RC = dark ? { b: "#A88468", R: "#EE7A58", y: "#EDBE55", k: "#8A7058" } : { b: "#7A5A44", R: "#E0603E", y: "#E8B13F", k: "#5A4636" };
+    const perchPos = (c) => ({ x: bentX(c) - 2 * P, y: c.y - 4 * P });
+    const birds = [0, 1, 2].map((i) => ({ st: "away", until: 1500 + i * 2600, p: null }));
+    const drawBird = (map, x, y, a) => {
+      g2.globalAlpha = a;
+      map.forEach((row, ry) => [...row].forEach((ch, rx) => {
+        if (ch === ".") return;
+        g2.fillStyle = RC[ch];
+        g2.fillRect(Math.round(x + rx * P), Math.round(y + ry * P), 2, 2);
+      }));
+    };
+    let shoot = null, nextShoot = 7000 + Math.random() * 6000;
+
+    const santa = santaRig(dark, 0.12, (x) => groundAt(x, x + 15));
+    const flying = [];
+    const sheddable = tree.filter((c) => c.d > -9 && c.d < 0.55);
+    const SPIN = dark ? "#E8EEF4" : "#B9C8DA";
+    let lastT = null, drift = 0;
+    return (t) => {
+      ground(bg);
+      const dt = lastT === null ? 0 : Math.min(80, t - lastT);
+      lastT = t;
+      const wd = wind(t); w = wd.w;
+      drift += dt * (0.6 + w);
+      /* a winter sky deepening to the top edge, its stars twinkling each on its own beat */
+      const sky = g2.createLinearGradient(0, 0, 0, H * 0.6);
+      sky.addColorStop(0, dark ? "rgba(18,28,58,0.75)" : "rgba(176,200,232,0.6)");
+      sky.addColorStop(0.55, dark ? "rgba(18,28,58,0.3)" : "rgba(196,214,238,0.25)");
+      sky.addColorStop(1, "rgba(196,214,238,0)");
+      g2.fillStyle = sky; g2.fillRect(0, 0, W, H * 0.6);
+      for (const s of stars) {
+        const tw = 0.5 + 0.5 * Math.sin(t * s.sp + s.ph);
+        g2.fillStyle = s.gold ? STAR.gold : STAR.cool;
+        g2.globalAlpha = 0.35 + 0.65 * tw;
+        g2.fillRect(s.x, s.y, 2, 2);
+        if (s.big && tw > 0.55) {                             /* the sparkle's arms, when it glints */
+          const a = (tw - 0.55) / 0.45;
+          g2.globalAlpha = 0.85 * a;
+          g2.fillRect(s.x - 3, s.y, 2, 2); g2.fillRect(s.x + 3, s.y, 2, 2);
+          g2.fillRect(s.x, s.y - 3, 2, 2); g2.fillRect(s.x, s.y + 3, 2, 2);
+        }
+      }
+      /* the snow, falling and carried left by the wind */
+      g2.fillStyle = dark ? "#FFFFFF" : "#A3B6CC";
+      for (const f of flakes) {
+        const y = ((f.y0 + t * f.v) % (H + 10)) - 5;
+        const x = (((f.x0 - drift * f.k + Math.sin(t * (f.near ? 0.0009 : 0.0005) + f.ph) * f.sway) % W) + W) % W;
+        g2.globalAlpha = f.near ? (dark ? 0.7 : 0.72) : (dark ? 0.45 : 0.5);
+        g2.fillRect(Math.round(x), Math.round(y), f.s, f.s);
+      }
+      /* a shooting star now and then, a short streak of squares falling left */
+      if (!REDUCED) {
+        if (!shoot && t > nextShoot) shoot = { x: W * (0.25 + 0.7 * Math.random()), y: H * (0.03 + 0.2 * Math.random()), t0: t, col: Math.random() < 0.5 ? STAR.gold : STAR.cool };
+        if (shoot) {
+          const k = (t - shoot.t0) / 900;
+          if (k > 1) { shoot = null; nextShoot = t + 10000 + Math.random() * 14000; }
+          else {
+            g2.fillStyle = shoot.col;
+            for (let j = 0; j < 9; j++) {
+              const kk = k - j * 0.035;
+              if (kk < 0) continue;
+              g2.globalAlpha = (1 - j / 9) * Math.sin(Math.PI * k) * 0.9;
+              g2.fillRect(Math.round(shoot.x - kk * 240), Math.round(shoot.y + kk * 90), 2, 2);
+            }
+          }
+        }
+      }
+      /* the village: the bank, its houses and trees, warm windows, smoke streaming downwind */
+      g2.globalAlpha = 1;
+      g2.drawImage(bank, 0, vy0, W, VH);
+      for (const c of village) paint(c, t, 0.8, 0, 0, 1);
+      for (const c of snowman) paint(c, t, 9, 0, 0, 1);
+      g2.fillStyle = SMC.s;                                     /* the scarf's tail, streaming downwind */
+      for (let j = 0; j < 4; j++) {
+        g2.globalAlpha = 0.95 - j * 0.16;
+        g2.fillRect(Math.round(smx + P - (j + 1) * P * (0.55 + w * 0.5)), Math.round(smY + 4 * P + (j + 1) * P * Math.max(0.1, 0.9 - w * 0.7) + Math.sin(t * 0.008 + j) * w * 1.5), 2, 2);
+      }
+      g2.fillStyle = dark ? "#C8CCD2" : "#A7AFB8";
+      for (const hs of houses)
+        for (let q = 0; q < 4; q++) {
+          const age = (t * 0.00025 + q * 0.25 + hs.ph * 0.1) % 1;
+          g2.globalAlpha = 0.55 * (1 - age);
+          g2.fillRect(Math.round(hs.x - age * (8 + 26 * w) + Math.sin(age * 6 + hs.ph) * 2), Math.round(hs.y - 4 - age * 28), 2, 2);
+        }
+      /* the tree */
+      for (const c of tree) paint(c, t, 0.55, 0, 0, 1);
+      const glint = 0.5 + 0.5 * Math.sin(t * 0.0016);           /* the star glints, arms out */
+      if (glint > 0.7) {
+        const sx = Math.round((cx - w * 9 * 1.2 * 1.2) / cell) * cell, a = (glint - 0.7) / 0.3;
+        g2.globalAlpha = 0.8 * a; g2.fillStyle = C.star;
+        for (const [dx, dy] of [[-4, 0], [4, 0], [0, -4], [0, 3]]) g2.fillRect(sx + dx * cell, starY + dy * cell, 2, 2);
+      }
+      /* the robins */
+      for (const b of birds) {
+        if (b.st === "away" && (REDUCED || t > b.until)) {
+          const taken = new Set(birds.map((o) => o.p));
+          const free = perches.filter((c) => !taken.has(c));
+          if (free.length) {
+            b.p = free[Math.floor(Math.random() * free.length)];
+            if (REDUCED) { b.st = "sit"; b.leave = Infinity; b.hop = Infinity; }
+            else { b.st = "in"; b.t0 = t; b.dur = 2600 + Math.random() * 1400; b.from = { x: W + 12, y: H * (0.3 + 0.35 * Math.random()) }; }
+          }
+        }
+        const flap = Math.floor(t / 110) & 1 ? ROBIN.up : ROBIN.down;
+        if (b.st === "in") {
+          const k = Math.min(1, (t - b.t0) / b.dur), e = ease(k), to = perchPos(b.p);
+          drawBird(k < 1 ? flap : ROBIN.sit, b.from.x + (to.x - b.from.x) * e, b.from.y + (to.y - b.from.y) * e - Math.sin(Math.PI * k) * 30, 0.95);
+          if (k >= 1) { b.st = "sit"; b.leave = t + 9000 + Math.random() * 10000; b.hop = t + 1500 + Math.random() * 3000; }
+        } else if (b.st === "sit") {
+          const at = perchPos(b.p);
+          let hy = 0;
+          if (t > b.hop) {                                     /* a little hop */
+            const h = (t - b.hop) / 240;
+            if (h >= 1) b.hop = t + 2000 + Math.random() * 4500; else hy = -Math.sin(Math.PI * h) * 4;
+          }
+          drawBird(ROBIN.sit, at.x, at.y + hy, 0.95);
+          if (!REDUCED && (t > b.leave || (wd.gust > 0.75 && Math.random() < dt * 0.002))) { b.st = "out"; b.t0 = t; b.from = at; }
+        } else if (b.st === "out") {                           /* off downwind, up and away */
+          const age = t - b.t0, x = b.from.x - age * 0.12 * (0.6 + w), y = b.from.y - age * 0.05 + Math.sin(age * 0.01) * 3;
+          drawBird(flap, x, y, 0.95);
+          if (x < -20 || y < -20) { b.st = "away"; b.p = null; b.until = t + 3000 + Math.random() * 7000; }
+        }
+      }
+      g2.globalAlpha = 1;
+      /* gusts tear squares away — off the tree, or spindrift off the bank — to tumble left and fade */
+      if (wd.gust > 0.35 && flying.length < 48 && Math.random() < wd.gust * dt * 0.014) {
+        const r = Math.random();
+        let f = null;
+        if (r < 0.6) {
+          const c = sheddable[Math.floor(Math.random() * sheddable.length)];
+          if (c) f = { x: bentX(c), y: c.y, col: c.col };
+        } else {
+          const ix = Math.floor(Math.random() * tops.length);
+          f = { x: ix * P, y: vy0 + tops[ix], col: SPIN, lift: true };
+        }
+        if (f) flying.push({ ...f, vx: -(0.05 + Math.random() * 0.07), vy: f.lift ? -(0.012 + Math.random() * 0.02) : -0.01 + Math.random() * 0.02, age: 0, life: 2200 + Math.random() * 1600, ph: Math.random() * TAU });
+      }
+      for (let i = flying.length - 1; i >= 0; i--) {
+        const f = flying[i];
+        f.age += dt;
+        if (f.age > f.life) { flying.splice(i, 1); continue; }
+        f.x += f.vx * dt * (0.6 + w); f.y += (f.vy + Math.sin(f.age * 0.006 + f.ph) * 0.02) * dt;
+        const q = f.age / f.life, s = Math.max(1, (cell - 1) * (1 - q * 0.5));
+        g2.globalAlpha = 0.9 * (1 - q);
+        g2.fillStyle = f.col;
+        g2.fillRect(Math.round(f.x), Math.round(f.y), s, s);
+      }
+      g2.globalAlpha = 1;
+      if (!REDUCED) santa.draw(t, dt);
+    };
+  },
+
+  /* Pixel Flow (Deepak's "FLOW" poster): a ribbon of fine grain that moves like smoke or silk.
+     Its head is a deep blue mass up the left rail; it swoops along the floor behind the cards
+     and rises up the right rail into a thinning gold tail. Waves travel down its length, its
+     width swells and narrows in moving bulges, the whole spine drifts on slow lissajous paths,
+     and the tail flicks. The hero column stays clear. */
+  "bloom-flow"(bg, dark) {
+    if (!glSetup()) return null;                            /* no WebGL: the paper stays plain */
+    if (!FLOWD) {
+      FLOWD = glProgram(FLOW_DENSITY_FRAG, ["uRes", "uB"]);
+      FLOWG = glProgram(FLOW_GRAIN_FRAG, ["uRes", "uField", "uPaper"]);
+    }
+    const LS = 6;                                           /* the field: one pixel per 6 CSS px */
+    const lw = Math.ceil(W / LS), lh = Math.ceil(H / LS);
+    if (FLOWFB) { GL.deleteFramebuffer(FLOWFB.fb); GL.deleteTexture(FLOWFB.tex); }
+    const tex = GL.createTexture();
+    GL.bindTexture(GL.TEXTURE_2D, tex);
+    GL.texImage2D(GL.TEXTURE_2D, 0, GL.RGBA, lw, lh, 0, GL.RGBA, GL.UNSIGNED_BYTE, null);
+    GL.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_MIN_FILTER, GL.LINEAR);
+    GL.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_MAG_FILTER, GL.LINEAR);
+    GL.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_WRAP_S, GL.CLAMP_TO_EDGE);
+    GL.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_WRAP_T, GL.CLAMP_TO_EDGE);
+    const fb = GL.createFramebuffer();
+    GL.bindFramebuffer(GL.FRAMEBUFFER, fb);
+    GL.framebufferTexture2D(GL.FRAMEBUFFER, GL.COLOR_ATTACHMENT0, GL.TEXTURE_2D, tex, 0);
+    GL.bindFramebuffer(GL.FRAMEBUFFER, null);
+    FLOWFB = { fb, tex };
+    glc.width = Math.round(W * DPR); glc.height = Math.round(H * DPR);
+    glc.style.imageRendering = "auto";
+    const paper = hex3(dark ? bg : "#F2EDE3");
+    const beads = new Float32Array(160);
+    const sstep = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+    /* the spine's anchors, head to tail, each drifting on its own slow lissajous path */
+    const anchors = (t) => [
+      [W * 0.06 + 34 * Math.sin(t * 0.00013 + 2), H * 0.16 + 40 * Math.sin(t * 0.00017 + 3)],
+      [W * 0.05 + 30 * Math.sin(t * 0.00019 + 1), H * 0.62 + 34 * Math.cos(t * 0.00015)],
+      [W * 0.3 + 40 * Math.sin(t * 0.00011 + 4), H * 1.0 + 24 * Math.sin(t * 0.00021)],
+      [W * 0.7 + 40 * Math.cos(t * 0.00014 + 2), H * 1.01 + 24 * Math.cos(t * 0.00018 + 1)],
+      [W * 0.95 + 26 * Math.sin(t * 0.00016 + 5), H * 0.72 + 36 * Math.sin(t * 0.00012 + 2)],
+      [W * 0.9 + 48 * Math.sin(t * 0.0006 + 1), H * 0.42 + 42 * Math.cos(t * 0.00051 + 3)],  /* the tail flicks */
+    ];
+    const spline = (A, u) => {                              /* Catmull-Rom through the anchors */
+      const n = A.length - 1, f = Math.min(n - 1e-6, u * n), i = Math.floor(f), k = f - i;
+      const p0 = A[Math.max(0, i - 1)], p1 = A[i], p2 = A[i + 1], p3 = A[Math.min(n, i + 2)];
+      const c = (a, b, c2, d) => 0.5 * (2 * b + (-a + c2) * k + (2 * a - 5 * b + 4 * c2 - d) * k * k + (-a + 3 * b - 3 * c2 + d) * k * k * k);
+      return [c(p0[0], p1[0], p2[0], p3[0]), c(p0[1], p1[1], p2[1], p3[1])];
+    };
+    const draw = (t) => {
+      const A = anchors(t);
+      for (let i = 0; i < 40; i++) {
+        const u = 1 - Math.pow(1 - i / 39, 1.6);            /* packed toward the thin tail */
+        const [x, y] = spline(A, u), [x2, y2] = spline(A, Math.min(1, u + 0.01));
+        const nl = Math.hypot(x2 - x, y2 - y) || 1, nx = -(y2 - y) / nl, ny = (x2 - x) / nl;
+        /* waves travelling down its length, and bulges swelling and narrowing as they go */
+        const wave = 26 * Math.sin(7 * u - t * 0.0009) + 11 * Math.sin(15 * u + t * 0.0013);
+        const rb = 20 + 68 * (1 - sstep(0.12, 1, u));
+        const r = rb * (1 + 0.24 * Math.sin(5 * u - t * 0.0011) + 0.1 * Math.sin(12 * u + t * 0.0017));
+        beads.set([(x + nx * wave) / LS, (y + ny * wave) / LS, r / LS, 1 - u], i * 4);
+      }
+      /* pass one: colour and density, small */
+      glUse(FLOWD.prog);
+      GL.bindFramebuffer(GL.FRAMEBUFFER, fb);
+      GL.viewport(0, 0, lw, lh);
+      GL.uniform2f(FLOWD.U.uRes, lw, lh);
+      GL.uniform4fv(FLOWD.U.uB, beads);
+      GL.drawArrays(GL.TRIANGLES, 0, 3);
+      /* pass two: fine grain at full resolution */
+      GL.bindFramebuffer(GL.FRAMEBUFFER, null);
+      glUse(FLOWG.prog);
+      GL.viewport(0, 0, glc.width, glc.height);
+      GL.activeTexture(GL.TEXTURE0); GL.bindTexture(GL.TEXTURE_2D, tex);
+      GL.uniform1i(FLOWG.U.uField, 0);
+      GL.uniform2f(FLOWG.U.uRes, glc.width, glc.height);
+      GL.uniform3fv(FLOWG.U.uPaper, paper);
+      GL.drawArrays(GL.TRIANGLES, 0, 3);
+    };
+    draw.fps = 24;
+    return draw;
+  },
+
+  /* Data Temple (Deepak's strand-Parthenon reference): an isometric temple drawn entirely as
+     fine vertical strands, blue at the roof through violet to a glowing orange base, its roof
+     dissolving upward — strands rising above it at breathing lengths and coloured dust drifting
+     off them — and its base sinking into a soft mist with an orange glow on the floor. It stands
+     on the right rail, clear of the hero. The temple, its glow and the mist are painted once;
+     only the rising strands and the dust move. */
+  "bloom-temple"(bg, dark) {
+    const S = Math.min(W / 1240, H / 860, 1.15);            /* scale with the canvas */
+    const bw = 150 * S, bd = 104 * S, bh = 84 * S, roof = 17 * S;
+    const C30 = Math.cos(Math.PI / 6);
+    const ox = W * 0.845, oy = H * 0.8;                     /* where the base's front corner sits */
+    const iso = (x, y, z) => [ox + (x - y) * C30, oy + (x + y) * 0.5 - z - (bw + bd) * 0.5];
+    /* the object's box on screen, padded for the glow */
+    const minX = Math.floor(iso(0, bd, 0)[0]) - 24, maxX = Math.ceil(iso(bw, 0, 0)[0]) + 24;
+    const minY = Math.floor(iso(0, 0, bh + roof)[1]) - 24, maxY = Math.ceil(iso(bw, bd, 0)[1]) + 24;
+    const ow = maxX - minX, oh = maxY - minY;
+    const mk = () => { const c = document.createElement("canvas"); c.width = Math.round(ow * DPR); c.height = Math.round(oh * DPR); const x = c.getContext("2d"); x.scale(DPR, DPR); x.translate(-minX, -minY); return [c, x]; };
+    /* the temple, solid: colour runs blue at the roof to orange at the base */
+    const [solid, so] = mk();
+    const grad = so.createLinearGradient(0, minY + 18, 0, maxY - 24);
+    grad.addColorStop(0, "#2534A8"); grad.addColorStop(0.35, "#3340BE"); grad.addColorStop(0.55, "#5A45BC");
+    grad.addColorStop(0.72, "#EE5E2E"); grad.addColorStop(1, "#F7864A");
+    const poly = (pts, shade) => {
+      so.beginPath();
+      pts.forEach((p, i) => { const [x, y] = iso(...p); i ? so.lineTo(x, y) : so.moveTo(x, y); });
+      so.closePath();
+      so.fillStyle = grad; so.fill();
+      if (shade) { so.fillStyle = `rgba(10,12,40,${shade})`; so.fill(); }
+    };
+    const band = (face, z0, z1, shade) => face === "L"
+      ? poly([[0, bd, z0], [bw, bd, z0], [bw, bd, z1], [0, bd, z1]], shade)
+      : poly([[bw, 0, z0], [bw, bd, z0], [bw, bd, z1], [bw, 0, z1]], shade);
+    const columns = (face, n, shade) => {                   /* columns, with open gaps between */
+      const len = face === "L" ? bw : bd, step = len / n;
+      for (let i = 0; i < n; i++) {
+        const a = i * step + step * 0.2, b = i * step + step * 0.8;
+        face === "L"
+          ? poly([[a, bd, bh * 0.06], [b, bd, bh * 0.06], [b, bd, bh * 0.78], [a, bd, bh * 0.78]], shade)
+          : poly([[bw, a, bh * 0.06], [bw, b, bh * 0.06], [bw, b, bh * 0.78], [bw, a, bh * 0.78]], shade);
+      }
+    };
+    band("R", 0, bh * 0.06, 0.22); band("L", 0, bh * 0.06, 0.08);           /* the stylobate */
+    columns("R", 8, 0.2); columns("L", 6, 0.04);
+    band("R", bh * 0.78, bh, 0.38); band("L", bh * 0.78, bh, 0.26);         /* the entablature */
+    poly([[0, 0, bh], [bw / 2, 0, bh + roof], [bw / 2, bd, bh + roof], [0, bd, bh]], 0.3);   /* roof */
+    poly([[bw / 2, 0, bh + roof], [bw, 0, bh], [bw, bd, bh], [bw / 2, bd, bh + roof]], 0.45);
+    poly([[0, bd, bh], [bw, bd, bh], [bw / 2, bd, bh + roof]], 0.18);       /* the pediment */
+    /* its glow, blurred once */
+    const [glow, gx] = mk();
+    gx.filter = "blur(10px)"; gx.drawImage(solid, minX, minY, ow, oh);
+    /* cut into strands: fine lines every 2px, broken here and there */
+    const [lines, lx] = mk();
+    lx.drawImage(solid, minX, minY, ow, oh);
+    const [mask, mx] = mk();
+    mx.fillStyle = "#000";
+    let seed = 1;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let x = minX; x < maxX; x += 2)
+      for (let y = minY; y < maxY;) { const run = 8 + rnd() * 40; mx.fillRect(x, y, 1.4, run); y += run + 1 + rnd() * 2; }
+    lx.globalCompositeOperation = "destination-in"; lx.drawImage(mask, minX, minY, ow, oh);
+    /* where each strand meets the roof, read back from the solid painting */
+    const tops = [];
+    {
+      const im = so.getImageData(0, 0, solid.width, solid.height).data;
+      for (let x = minX + 24; x < maxX - 24; x += 2) {
+        const px = Math.round((x - minX) * DPR);
+        for (let py = 0; py < solid.height; py++) if (im[(py * solid.width + px) * 4 + 3] > 120) { tops.push({ x, y: minY + py / DPR, n: hash01(x * 0.37) }); break; }
+      }
+    }
+    /* the rising strand, as a sprite to stretch */
+    const rise = document.createElement("canvas"); rise.width = 1; rise.height = 128;
+    const rg = rise.getContext("2d"), rgr = rg.createLinearGradient(0, 128, 0, 0);
+    rgr.addColorStop(0, "rgba(52,64,190,0.85)"); rgr.addColorStop(0.5, "rgba(80,86,205,0.35)"); rgr.addColorStop(1, "rgba(120,120,220,0)");
+    rg.fillStyle = rgr; rg.fillRect(0, 0, 1, 128);
+    /* the mist and floor glow, painted once */
+    const [mist, mt] = (() => { const c = document.createElement("canvas"); c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); const x = c.getContext("2d"); x.scale(DPR, DPR); return [c, x]; })();
+    const [fx0, fy0] = iso(bw * 0.55, bd * 0.6, 0);
+    mt.save(); mt.translate(fx0, fy0 + 6); mt.scale(1, 0.32);
+    let fg = mt.createRadialGradient(40 * S, 0, 0, 40 * S, 0, 190 * S);
+    fg.addColorStop(0, "rgba(240,110,64,0.42)"); fg.addColorStop(1, "rgba(240,110,64,0)");
+    mt.fillStyle = fg; mt.fillRect(-260 * S, -260 * S, 520 * S, 520 * S);
+    mt.restore();
+    const DUST = ["#4252D2", "#4252D2", "#4252D2", "#5A63DA", "#E57AA0", "#F0803C"];
+    const dust = Array.from({ length: 240 }, (_, i) => ({
+      i: Math.floor(hash01(i * 3.7 + 1) * tops.length), v: 0.008 + hash01(i * 5.1 + 2) * 0.022,
+      o: hash01(i * 7.3 + 3) * 260, s: hash01(i * 2.9 + 4) > 0.7 ? 2 : 1.5,
+      col: DUST[Math.floor(hash01(i * 9.1 + 5) * DUST.length)],
+    }));
+    const draw = (t) => {
+      g2.fillStyle = bg; g2.fillRect(0, 0, W, H);
+      if (!dark) { g2.fillStyle = "rgba(236,234,244,0.55)"; g2.fillRect(0, 0, W, H); }  /* a lavender-white haze */
+      g2.drawImage(mist, 0, 0, W, H);
+      g2.globalAlpha = 0.45; g2.drawImage(glow, minX, minY, ow, oh); g2.globalAlpha = 1;
+      /* strands rising off the roof, each breathing its own length */
+      for (const s of tops) {
+        const len = 30 + 170 * (0.5 + 0.5 * Math.sin(t * 0.0004 + s.n * 40)) * (0.35 + 0.65 * s.n);
+        g2.drawImage(rise, s.x, s.y - len, 1.2, len);
+      }
+      g2.drawImage(lines, minX, minY, ow, oh);
+      /* the base, sinking into mist */
+      if (!dark) {
+        const fm = g2.createLinearGradient(0, oy - 40 * S, 0, oy + 30 * S);
+        fm.addColorStop(0, "rgba(244,243,248,0)"); fm.addColorStop(1, "rgba(244,243,248,0.6)");
+        g2.fillStyle = fm; g2.fillRect(minX - 40, oy - 70 * S, ow + 80, 100 * S + 40);
+      }
+      /* dust drifting up off the strands */
+      for (const d of dust) {
+        const s = tops[d.i]; if (!s) continue;
+        const h = (d.o + t * d.v) % 260;
+        g2.globalAlpha = 0.85 * (1 - h / 260);
+        g2.fillStyle = d.col;
+        g2.fillRect(s.x, Math.round(s.y - 6 - h), d.s, d.s);
+      }
+      g2.globalAlpha = 1;
+    };
+    return draw;
+  },
+
+  /* CSS washes; the canvas rests. */
+  "bloom-blur"() { return null; },
+
+};
+
+/* ---------------- runner ---------------- */
+let raf = 0;
+function start() {
+  cancelAnimationFrame(raf);
+  const { id, base, paused } = readHash();
+  const v = MAKERS[id] ? id : "bloom-pixel";
+  const isGL = v.startsWith("bloom-halftone") || v === "bloom-flow";
+  WASH = WASHED.has(v);
+  document.body.dataset.wash = WASH ? "1" : "";
+  document.body.dataset.v = v;
+  document.body.dataset.gl = isGL ? "1" : "";
+  /* the settings panel, when a halftone is open outside the home */
+  document.body.dataset.panel = v.startsWith("bloom-halftone") && window.self === window.top ? "1" : "";
+  if (v.startsWith("bloom-halftone")) syncPanel(v);
+  document.body.style.background = "#" + base;
+  sizeCanvas();
+  const draw = MAKERS[v]("#" + base, lum(base) < 0.5);
+  if (!draw) return;
+  /* paused (the home has faded the background out) or reduced motion: one still frame, no loop */
+  if (REDUCED || paused) { draw(paused ? performance.now() : 0); return; }
+  /* these move slowly: 30 frames a second is plenty, and each maker may ask for fewer */
+  const step = 1000 / (draw.fps || 30);
+  let last = -Infinity;
+  const stats = (window.__bloomStats = { id: v, frames: 0, ms: 0 });
+  const loop = (t) => {
+    raf = requestAnimationFrame(loop);
+    if (t - last < step - 1) return;
+    last = t;
+    const s0 = performance.now();
+    draw(t);
+    stats.frames++; stats.ms += performance.now() - s0;
+  };
+  raf = requestAnimationFrame(loop);
+}
+/* panel plumbing: sliders edit the open variant's SET entry, live */
+const HP = {
+  pitch: document.getElementById("hp-pitch"), speed: document.getElementById("hp-speed"),
+  contrast: document.getElementById("hp-contrast"), size: document.getElementById("hp-size"),
+  angle: document.getElementById("hp-angle"), shape: document.getElementById("hp-shape"),
+  invert: document.getElementById("hp-invert"),
+};
+function syncPanel(v) {
+  const o = SET[v] || HALFTONE[v];
+  HP.pitch.value = o.pitch; HP.speed.value = o.speed; HP.contrast.value = o.contrast;
+  HP.size.value = o.size; HP.angle.value = o.angle; HP.shape.value = o.shape;
+  HP.invert.checked = !!o.invert;
+}
+for (const [k, el] of Object.entries(HP)) {
+  el.addEventListener("input", () => {
+    const v = document.body.dataset.v;
+    if (!SET[v]) return;
+    SET[v][k] = k === "invert" ? (el.checked ? 1 : 0) : +el.value;
+  });
+}
+addEventListener("hashchange", start);
+addEventListener("resize", start);
+start();
+</script>
+</body>
+</html>

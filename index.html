@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!--
+      `interactive-widget=resizes-content` is what makes the software keyboard
+      shorten the viewport instead of scrolling the page out from under it.
+      Without it a fixed composer floats mid-screen the moment anyone types,
+      which is the single most common way a mobile chat feels broken.
+      `maximum-scale` is deliberately absent: capping zoom breaks pinch for
+      anyone who needs it, and the 16px field rule already removes the reason
+      people reach for it.
+    -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <!-- Until the page names its place (src/shared/places.ts, ADR 0066): "Save to GitHub · Handoff". -->
+    <title>Emergent prototype</title>
+    <script type="module" crossorigin src="/festive-theme-site/assets/index-CMqBLY7K.js"></script>
+    <link rel="stylesheet" crossorigin href="/festive-theme-site/assets/index-C95SdKck.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
