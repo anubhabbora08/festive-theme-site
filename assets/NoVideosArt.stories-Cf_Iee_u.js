@@ -1,0 +1,1 @@
+import{fp as t,j as e}from"./index-Cu4b6m_7.js";const a={tags:["final"],title:"Home/All projects/No videos art",component:t,parameters:{layout:"centered"}},o={render:()=>e.jsx("div",{className:"flex items-center justify-center bg-[var(--surface-canvas)] p-[48px]",children:e.jsx(t,{})})};export{o as Loop,a as default};

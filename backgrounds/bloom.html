@@ -895,14 +895,14 @@ function mosaicMaker(sprites, pal, festive) {
           if (santa && santa.covers(s.x, s.y)) continue;    /* none through the sleigh's gaps */
           const tw = 0.5 + 0.5 * Math.sin(t * s.sp + s.ph);
           g2.fillStyle = s.gold ? STAR.gold : STAR.cool;
-          g2.globalAlpha = 0.35 + 0.65 * tw;
+          g2.globalAlpha = (0.35 + 0.65 * tw) * SANTA_A;     /* gone while fireworks have the sky */
           g2.fillRect(s.x, s.y, 2, 2);
           if (s.big && tw > 0.55) {                         /* the sparkle's arms, when it glints */
             const a = (tw - 0.55) / 0.45;
-            g2.globalAlpha = 0.85 * a;
+            g2.globalAlpha = 0.85 * a * SANTA_A;
             g2.fillRect(s.x - 3, s.y, 2, 2); g2.fillRect(s.x + 3, s.y, 2, 2);
             g2.fillRect(s.x, s.y - 3, 2, 2); g2.fillRect(s.x, s.y + 3, 2, 2);
-            if (a > 0.6) { g2.globalAlpha = 0.5 * a; g2.fillRect(s.x - 6, s.y, 2, 2); g2.fillRect(s.x + 6, s.y, 2, 2); g2.fillRect(s.x, s.y - 6, 2, 2); g2.fillRect(s.x, s.y + 6, 2, 2); }
+            if (a > 0.6) { g2.globalAlpha = 0.5 * a * SANTA_A; g2.fillRect(s.x - 6, s.y, 2, 2); g2.fillRect(s.x + 6, s.y, 2, 2); g2.fillRect(s.x, s.y - 6, 2, 2); g2.fillRect(s.x, s.y + 6, 2, 2); }
           }
         }
         g2.globalAlpha = 1;
@@ -926,7 +926,7 @@ function mosaicMaker(sprites, pal, festive) {
         const l2 = Math.max(0, 1 - Math.hypot(px2 - k2x, py2 - k2y) / reach2);
         const lit = l1 * l1 + l2 * l2 * 0.7;
         const wave = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 0.00028 - (d.c + d.r) * 0.09 + d.n * TAU));
-        g2.globalAlpha = (dark ? 0.08 : 0.07) * wave + lit * (dark ? 0.11 : festive ? 0.04 : 0.1);
+        g2.globalAlpha = ((dark ? 0.08 : 0.07) * wave + lit * (dark ? 0.11 : festive ? 0.04 : 0.1)) * (festive ? SANTA_A : 1);   /* the dot grid too: fireworks alone in the sky */
         g2.fillStyle = lit > 0.22 && !(festive && !dark) ? (dark ? "#B5D68A" : "#7FA848") : (dark ? "#C8CDD4" : "#8F968F");
         g2.fillRect(px2, py2, cell, cell);
       }
@@ -964,7 +964,7 @@ function mosaicMaker(sprites, pal, festive) {
         const env = dt < a.in ? ease(dt / a.in) : dt > a.in + a.hold ? 1 - ease((dt - a.in - a.hold) / a.out) : 1;
         const al1 = Math.max(0, 1 - Math.hypot(a.x0 - k1x, a.y0 - k1y) / reach1);
         const litA = al1 * al1;
-        g2.globalAlpha = env * ((dark ? 0.3 : 0.26) + 0.12 * litA);
+        g2.globalAlpha = env * ((dark ? 0.3 : 0.26) + 0.12 * litA) * (festive ? SANTA_A : 1);   /* the drifting shapes leave the sky to the fireworks */
         g2.drawImage(a.gb, a.x0 - 12, a.y0 - 12);
         /* the cells: eased slide-in, a faint shimmer while held, directional drift as they go */
         const N = a.cells.length;
@@ -977,7 +977,7 @@ function mosaicMaker(sprites, pal, festive) {
           const alpha = p * (1 - q);
           if (alpha <= 0) continue;
           const shimmer = 0.82 + 0.18 * Math.sin(t * 0.0011 + (cl.x + cl.y) * 0.7);
-          g2.globalAlpha = Math.min(1, alpha * (dark ? 0.7 : 0.8) * shimmer * (1 + 0.2 * litA));
+          g2.globalAlpha = Math.min(1, alpha * (dark ? 0.7 : 0.8) * shimmer * (1 + 0.2 * litA)) * (festive ? SANTA_A : 1);
           g2.fillStyle = cl.col;
           g2.fillRect(
             Math.round(a.x0 + cl.x * mPitch + cl.dx * q * 7),
