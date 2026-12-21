@@ -1,0 +1,3 @@
+import{jX as n,j as e,r as m,jY as s}from"./index-BLB5tfcq.js";import{C as i}from"./WingmanStage-AmhwiQ2A.js";const p={tags:["final"],title:"Wingman/Composer",component:n,parameters:{layout:"padded",column:!1}};function t({start:r=""}){const[o,a]=m.useState(r);return e.jsx(i,{width:s.max+32,height:220,children:e.jsx("div",{className:"absolute bottom-[16px] left-[16px]",style:{width:s.max},children:e.jsx(n,{agentName:"Jarvis",value:o,onChange:a,onSend:()=>a("")})})})}const x={render:()=>e.jsx(t,{})},c={render:()=>e.jsx(t,{start:"Track my work and send me regular updates"})},u={render:()=>e.jsx(t,{start:`Every weekday at 9:
+– summarise my inbox
+– list today's meetings`})};export{x as Empty,u as Multiline,c as Typed,p as default};
