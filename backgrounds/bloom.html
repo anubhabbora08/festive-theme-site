@@ -218,6 +218,8 @@ const FW = { left: 0, ceil: 0 };                 /* ceil: where the composer sta
 /* How much of Emmy, her sleigh and her gifts shows: all of it, easing to none while fireworks fill the
    sky and back again after (Anubhab, 2026-12-21: during the fireworks, no sleigh, no gifts). */
 let SANTA_A = 1;
+/* Clicks that hit nothing of Emmy's (no deer, no Emmy, no gift): where a festive motif wakes. */
+const DROPS = [];
 addEventListener("message", (e) => {
   const m = e.data;
   if (!m || m.festive !== 1) return;
@@ -543,7 +545,7 @@ function santaRig(dark, yFrac = 0.13, groundY = () => H - 12) {
           const [gx, gy] = giftAt(hit);
           burst(gx + gw(hit) / 2, gy + gh(hit) / 2, 18);
           gifts.splice(gifts.indexOf(hit), 1);
-        }
+        } else DROPS.push([cx, cy]);                        /* on bare sky or ground: a motif wakes there */
       }
 
       /* The sleigh's clock: slowed while Emmy is hovered. */
@@ -754,15 +756,18 @@ function mosaicMaker(sprites, pal, festive) {
     for (let i = 0; i < 540; i++)
       dorm.push({ c: Math.floor(hash01(i) * cols), r: Math.floor(hash01(i * 7 + 2) * rows), n: hash01(i * 3.7 + 1) });
     const actors = [];
-    function spawn(now, delay) {
-      /* never the same sprite twice on screen */
+    function spawn(now, delay, at) {
+      /* never the same sprite twice on screen, while there are others to pick */
       const used = new Set(actors.map((a) => a.sp));
       const free = sprites.map((_, i) => i).filter((i) => !used.has(i));
       const si = free[Math.floor(Math.random() * free.length)] ?? 0;
       const sp = sprites[si];
       const w = sp.map[0].length * mPitch, h = sp.map.length * mPitch;
       let x0, y0, tries = 0;
-      do {
+      if (at) {                                              /* where it was clicked, centred and kept on screen */
+        x0 = Math.max(4, Math.min(W - w - 4, at[0] - w / 2));
+        y0 = Math.max(4, Math.min(H - h - 4, at[1] - h / 2));
+      } else do {
         x0 = 20 + Math.random() * Math.max(1, W - w - 40);
         y0 = 20 + Math.random() * Math.max(1, H - h - 40);
         tries++;
@@ -794,14 +799,16 @@ function mosaicMaker(sprites, pal, festive) {
       gb.width = gc.width + 16; gb.height = gc.height + 16;
       const gbx = gb.getContext("2d"); gbx.filter = "blur(4px)"; gbx.drawImage(gc, 8, 8);
       const t0 = REDUCED ? now - 2000 : now + delay;          /* still frame: mid-hold */
-      actors.push({ sp: si, x0, y0, cells, gb, t0, in: 1600, hold: 7000 + Math.random() * 4000, out: 1800 });
+      actors.push(at
+        ? { sp: si, x0, y0, cells, gb, t0, in: 700, hold: 3500 + Math.random() * 2000, out: 1600 }   /* a click's: quick in, a few seconds, gone */
+        : { sp: si, x0, y0, cells, gb, t0, in: 1600, hold: 7000 + Math.random() * 4000, out: 1800 });
     }
     const ease = (p) => 1 - Math.pow(1 - Math.max(0, Math.min(1, p)), 3);
     /* festive only: a winter sky deepening to the top edge, full of twinkling pixel stars and
        a few four-point sparkles; snow in two layers drifting into a pixel snowbank on the floor;
        and every ~28s Santa's sleigh crossing that sky, reindeer galloping, Rudolph's nose
        blinking, a trail of gold sparks behind him */
-    const snow = [], stars = [], houses = [];
+    const snow = [], stars = [], houses = [], walkers = [];
     const santa = festive ? santaRig(dark) : null;
     const fireworks = festive ? fireworksRig(dark) : null;
     let bank = null, lastT = null;
@@ -828,16 +835,17 @@ function mosaicMaker(sprites, pal, festive) {
       bank = document.createElement("canvas");
       bank.width = Math.round(W * DPR); bank.height = Math.round(VH * DPR);
       const bx = bank.getContext("2d"); bx.scale(DPR, DPR);
-      const tops = [];
+      const tops = [], walk = [];                            /* walk: where the villagers may stand */
       for (let x = 0; x < W; x += VP) {
         const hgt = 9 + 6 * Math.sin(x * 0.011 + 1) + 4 * Math.sin(x * 0.029 + 2) + 2 * Math.sin(x * 0.071);
         let top = VH - Math.max(4, Math.round(hgt / VP) * VP);
-        if (HOLES.some(([a, b]) => x >= a && x < b)) { tops.push(top); continue; }   /* no bank behind the project list */
+        if (HOLES.some(([a, b]) => x >= a && x < b)) { tops.push(top); walk.push(false); continue; }   /* no bank behind the project list */
         /* Toward the list the bank runs down in steps to nothing, a drift's slope, not a cliff: a column
            k squares from the edge is at most k squares high (Anubhab, 2026-12-21). */
         const near = Math.min(Infinity, ...HOLES.map(([a, b]) => (x < a ? (a - x) / VP : (x - b) / VP + 1)));
         if (near < 12) top = Math.max(top, VH - Math.ceil(near) * VP);
         tops.push(top);
+        walk.push(near >= 6 && x >= 6 && x < W - 12);          /* not down the drift's last steps */
         for (let y = top; y < VH; y += VP) {
           bx.fillStyle = y === top ? (dark ? "#C9D4E0" : "#C3D1E0") : (dark ? "#E8EEF4" : "#E3EAF2");
           bx.fillRect(x, y, 2, 2);
@@ -870,6 +878,75 @@ function mosaicMaker(sprites, pal, festive) {
         else { if (open(x, 5 * VP)) place(FIR, x); x += 5 * VP; }
         x += 9 + Math.round(hash01(k * 5.9 + 1) * 40);
         k++;
+      }
+      /* Villagers on the bank (Anubhab, 2026-12-21), to scale with the houses. A person is 4 squares,
+         hat to boots: 12px for ~1.8 m, so ~6.7 px a metre, and a cottage's 9 squares to its chimney top
+         are ~4 m. They walk at 1.1-1.5 m/s (7-10 px/s), and their legs swap once a square, so a stride
+         covers the ground it should and nobody slides. They keep to the bank, stepping up and down its
+         drifts, turn back at the drift's slope by the project list or the window's edge, and stop to
+         watch the fireworks. */
+      const runs = [];                                      /* stretches of bank wide enough to walk */
+      for (let i = 0; i < walk.length;) {
+        if (!walk[i]) { i++; continue; }
+        let j = i; while (j < walk.length && walk[j]) j++;
+        if (j - i >= 14) runs.push([i * VP, j * VP]);
+        i = j;
+      }
+      const SKIN = ["#F1C9A5", "#D9A27A", "#A86E4A", "#7A4A2E"];
+      const COAT = dark ? ["#B4473F", "#4C6FB0", "#3F8558", "#B8892E", "#7A4F9A"] : ["#E0262E", "#2E6BF0", "#16A34A", "#E8A400", "#8E44C9"];
+      const HAT = dark ? ["#E8E4DC", "#B4473F", "#4C6FB0", "#3F8558"] : ["#FFFFFF", "#E0262E", "#2E6BF0", "#16A34A"];
+      const room = runs.reduce((n, [a, b]) => n + b - a, 0);
+      const pick = (r) => {                                 /* a spot on some run, weighted by its length */
+        let q = r * room;
+        for (const [a, b] of runs) { if (q < b - a) return [a, b, a + q]; q -= b - a; }
+        return null;
+      };
+      const PXM = 12 / 1.8 / 1000;                          /* px per ms, per m/s */
+      const people = Math.min(6, Math.floor(room / 120));
+      for (let i = 0; i < people; i++) {
+        const at = pick(hash01(i * 9.7 + 4)); if (!at) break;
+        walkers.push({
+          lo: at[0], hi: at[1], x: Math.min(at[2], at[1] - 12), dir: hash01(i * 2.9) < 0.5 ? -1 : 1,
+          v: (1.1 + hash01(i * 4.1 + 2) * 0.4) * PXM, wait: 0, dist: 0,
+          skin: SKIN[i % SKIN.length], coat: COAT[i % COAT.length], hat: HAT[(i * 3 + 1) % HAT.length],
+        });
+      }
+      walkers.tops = tops; walkers.walk = walk;
+    }
+    /* Villagers, a step at a time on the 3px grid. Sprites face right; drawn mirrored to the left. */
+    const PERSON = [                                        /* h hat, f face, c coat and arms, l legs */
+      [".h.", ".f.", "ccc", "l.l"],                         /* mid-stride */
+      [".h.", ".f.", "ccc", ".l."],                         /* passing, or standing */
+    ];
+    const BOOT = dark ? "#2E2520" : "#3A2C24";
+    let wLast = null;
+    function drawWalkers(t) {
+      if (!walkers.length) return;
+      const dt = wLast === null ? 0 : Math.min(80, t - wLast);
+      wLast = t;
+      const VP = 3, tops = walkers.tops, walk = walkers.walk, watching = SANTA_A < 0.5;
+      for (const w of walkers) {
+        const wide = 3 * VP;
+        if (!REDUCED && !watching) {
+          if (w.wait > 0) w.wait -= dt;
+          else {
+            const step = w.v * dt, nx = w.x + w.dir * step;
+            const lead = Math.floor((w.dir > 0 ? nx + wide : nx) / VP);
+            if (nx < w.lo || nx + wide > w.hi || !walk[lead]) w.dir = -w.dir;   /* the edge of its ground: turn */
+            else { w.x = nx; w.dist += step; }
+            /* now and then a pause to look about, and sometimes a turn back */
+            if (Math.random() < dt / 14000) { w.wait = 600 + Math.random() * 2200; if (Math.random() < 0.3) w.dir = -w.dir; }
+          }
+        }
+        const gx = Math.round(w.x / VP) * VP;
+        const c0 = Math.floor(gx / VP), feet = Math.min(...tops.slice(c0, c0 + wide / VP));   /* stands on the highest snow under it */
+        const map = PERSON[w.wait > 0 || watching ? 1 : Math.floor(w.dist / VP) & 1];
+        const y0 = H - 120 + feet - map.length * VP, cols = map[0].length;
+        map.forEach((row, y) => [...row].forEach((ch, x) => {
+          if (ch === ".") return;
+          g2.fillStyle = ch === "h" ? w.hat : ch === "f" ? w.skin : ch === "c" ? w.coat : BOOT;
+          g2.fillRect(gx + (w.dir > 0 ? x : cols - 1 - x) * VP, y0 + y * VP, 2, 2);
+        }));
       }
     }
     const STAR = dark ? { gold: "#F2D27A", cool: "#DDE6F2" } : { gold: "#D9A93A", cool: "#7F98BC" };
@@ -954,8 +1031,12 @@ function mosaicMaker(sprites, pal, festive) {
           }
         }
         g2.globalAlpha = 1;
+        drawWalkers(t);
       }
-      while (actors.length < 3) spawn(t, actors.length * 2600 + Math.random() * 2400);
+      /* Festive: none of their own (Anubhab, 2026-12-21). The stockings, gifts and bells wake only where
+         the page is clicked, as many as are clicked, and each fades after a few seconds. */
+      if (festive) { for (const at of DROPS.splice(0)) if (actors.length < 24) spawn(t, 0, at); }
+      else while (actors.length < 3) spawn(t, actors.length * 2600 + Math.random() * 2400);
       for (let i = actors.length - 1; i >= 0; i--) {
         const a = actors[i], dt = t - a.t0;
         if (dt < 0) continue;
