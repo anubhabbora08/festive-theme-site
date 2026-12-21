@@ -401,11 +401,9 @@ function santaRig(dark, yFrac = 0.13, groundY = () => H - 12) {
   /* The one she tosses to you is bigger than the rest: a wide box, a ribbon both ways, a big bow. */
   const BIG = [".YYY.YYY.", "..YYYYY..", "...YYY...", "BBBBYBBBB", "BBBBYBBBB", "YYYYYYYYY", "BBBBYBBBB", "BBBBYBBBB", "BBBBYBBBB"];
   const gw = (g) => (g.map || GIFT)[0].length * 3, gh = (g) => (g.map || GIFT).length * 3;
-  /* Gifts land in lanes a gift wide, so they stack on one another where they come down together. */
+  /* Gifts land on the grid's lanes. */
   const LANE = 24;
   const lane = (x) => Math.round(x / LANE) * LANE;
-  const STAR5 = ["..Y..", ".YYY.", "YYYYY", ".Y.Y.", "Y...Y"];
-  const TOWER = 4;                                             /* gifts in a stack before its star lights */
   let pass = -1, drops = [], prevSx = null;
   /* The grid squares the sleigh covered last frame, so the sky's stars behind it can stay hidden:
      its squares have 1px gaps, and a star twinkling through them read as a dot blinking on a deer. */
@@ -490,7 +488,6 @@ function santaRig(dark, yFrac = 0.13, groundY = () => H - 12) {
   };
   let deerBoxes = [];
   let clock = 9500, speed = 1, lookAt = -1, tossed = false, overEmmy = false, emmyBox = null;
-  const lit = new Set();                                       /* stacks whose star has lit */
 
   const giftAt = (gf) => [gf.landed ? gf.x0 : Math.round((gf.x0 + Math.sin(gf.age * 0.0016 + gf.ph) * 7) / 3) * 3, Math.round(gf.y / 3) * 3];
   const newGift = (x, y, extra = {}) => {
@@ -511,11 +508,6 @@ function santaRig(dark, yFrac = 0.13, groundY = () => H - 12) {
       g2.fillRect(x0 + x * 3, y0 + y * 3, 2, 2);
     }));
     g2.globalAlpha = SANTA_A * 1;
-  };
-  const stackTop = (x, self) => {                              /* the top of what has landed in this lane */
-    let top = groundY(x);
-    for (const g of gifts) if (g !== self && g.landed && Math.abs(g.x0 - x) < LANE / 2) top = Math.min(top, g.y);
-    return top;
   };
 
   return {
@@ -615,7 +607,7 @@ function santaRig(dark, yFrac = 0.13, groundY = () => H - 12) {
 
       setHot(!!(overEmmy || deerBoxes.some((b) => POINTER.x >= b[0] && POINTER.x <= b[2] && POINTER.y >= b[1] && POINTER.y <= b[3]) || gifts.some((g) => { const [gx, gy] = giftAt(g); return POINTER.x >= gx - 6 && POINTER.x <= gx + gw(g) + 6 && POINTER.y >= gy - 6 && POINTER.y <= gy + gh(g) + 6; })));
 
-      for (let i = gifts.length - 1; i >= 0; i--) {          /* gifts, falling, then stacking in the snow */
+      for (let i = gifts.length - 1; i >= 0; i--) {          /* gifts, falling, then gone into the snow */
         const gf = gifts[i];
         gf.age += dt;
         let [x, y] = giftAt(gf);
@@ -627,26 +619,16 @@ function santaRig(dark, yFrac = 0.13, groundY = () => H - 12) {
           }
           gf.y += dt * (gf.vy || 0.045);
           y = Math.round(gf.y / P3) * P3;
-          const l = lane(x), floor = stackTop(l, gf) - gh(gf);
-          if (gf.y >= floor) {
-            gf.y = floor; gf.landed = gf.age; gf.x0 = l;
-            const n = gifts.filter((g) => g.landed && g.x0 === l).length;
-            if (n >= TOWER && !lit.has(l)) { lit.add(l); burst(l + gw(gf) / 2, floor - 6, 26); }
-          }
+          /* Lands on the snow itself, never on another gift (Anubhab, 2026-12-21: no stacks in the village). */
+          const l = lane(x), floor = groundY(l) - gh(gf);
+          if (gf.y >= floor) { gf.y = floor; gf.landed = gf.age; gf.x0 = l; burst(l + gw(gf) / 2, floor + gh(gf) - 2, 6, false); }
           [x, y] = giftAt(gf);
         }
-        dots(gf.map || GIFT, x, y, { B: gf.body, Y: gf.ribbon }, 0.95 * a);
-      }
-      /* Not too many: the oldest landed gifts melt away past forty. */
-      while (gifts.filter((g) => g.landed).length > 40) gifts.splice(gifts.findIndex((g) => g.landed), 1);
-
-      /* A lit stack wears a star on top, twinkling. */
-      for (const l of lit) {
-        const top = stackTop(l, null);
-        if (top >= groundY(l)) { lit.delete(l); continue; }
-        const tw = 0.6 + 0.4 * Math.sin(t * 0.006 + l);
-        dots(STAR5, l, top - 5 * P3 - 3, "#F2C14E", tw);
-        if (Math.random() < dt * 0.004) burst(l + GW / 2, top - 8, 2);
+        /* A landed gift rests a moment, then sinks into the snow and is gone. */
+        const rest = gf.landed ? gf.age - gf.landed : 0, GONE = 2200, MELT = 900;
+        if (rest > GONE + MELT) { gifts.splice(i, 1); continue; }
+        const fade = rest > GONE ? 1 - (rest - GONE) / MELT : 1;
+        dots(gf.map || GIFT, x, y + (rest > GONE ? Math.round((1 - fade) * 2) * P3 : 0), { B: gf.body, Y: gf.ribbon }, 0.95 * a * fade);
       }
 
       for (let i = sparks.length - 1; i >= 0; i--) {         /* the trail she leaves, and every burst */
