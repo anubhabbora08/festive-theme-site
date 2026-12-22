@@ -67,7 +67,14 @@
   /* The festive scene in light: the lime pool in the corner only a hint (Anubhab, 2026-12-21: too green). */
   body[data-v="bloom-mosaic-festive"]:not([data-dark="1"]) .cssbg .wash {
     background:
-      radial-gradient(46% 56% at 80% 88%, rgba(214,251,164,0.08), rgba(214,251,164,0) 70%),
+      radial-gradient(70% 78% at 80% 88%, rgba(214,251,164,0.0800) 0%, rgba(214,251,164,0.0769) 10%, rgba(214,251,164,0.0686) 20%, rgba(214,251,164,0.0569) 30%, rgba(214,251,164,0.0436) 40%, rgba(214,251,164,0.0303) 50%, rgba(214,251,164,0.0185) 60%, rgba(214,251,164,0.0094) 70%, rgba(214,251,164,0.0034) 80%, rgba(214,251,164,0.0005) 90%, rgba(214,251,164,0.0000) 100%),
+      radial-gradient(50% 60% at 14% 16%, rgba(203,206,180,0.22), rgba(203,206,180,0) 72%),
+      radial-gradient(42% 52% at 30% 92%, rgba(219,215,229,0.16), rgba(219,215,229,0) 70%);
+  }
+  /* In dark the same pool, its edge eased out over a wider reach so no circle shows (Anubhab, 2026-12-22). */
+  body[data-v="bloom-mosaic-festive"][data-dark="1"] .cssbg .wash {
+    background:
+      radial-gradient(70% 78% at 80% 88%, rgba(214,251,164,0.0600) 0%, rgba(214,251,164,0.0576) 10%, rgba(214,251,164,0.0515) 20%, rgba(214,251,164,0.0427) 30%, rgba(214,251,164,0.0326) 40%, rgba(214,251,164,0.0227) 50%, rgba(214,251,164,0.0139) 60%, rgba(214,251,164,0.0070) 70%, rgba(214,251,164,0.0025) 80%, rgba(214,251,164,0.0004) 90%, rgba(214,251,164,0.0000) 100%),
       radial-gradient(50% 60% at 14% 16%, rgba(203,206,180,0.22), rgba(203,206,180,0) 72%),
       radial-gradient(42% 52% at 30% 92%, rgba(219,215,229,0.16), rgba(219,215,229,0) 70%);
   }
@@ -799,7 +806,8 @@ function mosaicMaker(sprites, pal, festive) {
       for (let i = 0; i < 150; i++) {
         const x = Math.round(hash01(i * 4.7 + 9) * W / 3) * 3, y = Math.round(Math.pow(hash01(i * 6.1 + 3), 1.4) * H * 0.55 / 3) * 3;
         if (x > W * 0.3 && x < W * 0.7 && y > H * 0.2 && y < H * 0.4) continue;
-        stars.push({ x, y, big: hash01(i * 8.3 + 1) > 0.8, ph: hash01(i * 2.3 + 7) * TAU, sp: 0.0006 + hash01(i * 3.9) * 0.0012, gold: hash01(i * 5.5 + 2) > 0.55 });
+        if (hash01(i * 5.5 + 2) <= 0.55) continue;           /* gold only, and so under half as many (Anubhab, 2026-12-22) */
+        stars.push({ x, y, big: hash01(i * 8.3 + 1) > 0.8, ph: hash01(i * 2.3 + 7) * TAU, sp: 0.0006 + hash01(i * 3.9) * 0.0012 });
       }
       for (let f = 0; f < 150; f++) {                        /* two layers: far and fine, near and quick */
         const near = f >= 110;
@@ -931,7 +939,7 @@ function mosaicMaker(sprites, pal, festive) {
         }));
       }
     }
-    const STAR = dark ? { gold: "#F2D27A", cool: "#DDE6F2" } : { gold: "#D9A93A", cool: "#7F98BC" };
+    const STAR = dark ? "#F2D27A" : "#D9A93A";
     return (t) => {
       ground(bg);
       if (festive) {                                          /* a winter sky deepening to the top edge */
@@ -939,11 +947,11 @@ function mosaicMaker(sprites, pal, festive) {
            shows under it where it used to stop (a patch on Home V1, whose scene is short). */
         const reach = dark ? H : H * 0.6;
         const sky = g2.createLinearGradient(0, 0, 0, reach);
-        if (dark) {
-          sky.addColorStop(0, "rgba(18,28,58,0.75)");
-          sky.addColorStop(0.35, "rgba(18,28,58,0.5)");
-          sky.addColorStop(0.7, "rgba(18,28,58,0.32)");
-          sky.addColorStop(1, "rgba(18,28,58,0.22)");
+        if (dark) {                                           /* a near-neutral night, only a hint of blue (Anubhab, 2026-12-22) */
+          sky.addColorStop(0, "rgba(20,24,37,0.75)");
+          sky.addColorStop(0.35, "rgba(20,24,37,0.5)");
+          sky.addColorStop(0.7, "rgba(20,24,37,0.32)");
+          sky.addColorStop(1, "rgba(20,24,37,0.22)");
         } else {
           sky.addColorStop(0, "rgba(176,200,232,0.6)");
           sky.addColorStop(0.55, "rgba(196,214,238,0.25)");
@@ -953,7 +961,7 @@ function mosaicMaker(sprites, pal, festive) {
         for (const s of stars) {                            /* each twinkles on its own beat */
           if (santa && santa.covers(s.x, s.y)) continue;    /* none through the sleigh's gaps */
           const tw = 0.5 + 0.5 * Math.sin(t * s.sp + s.ph);
-          g2.fillStyle = s.gold ? STAR.gold : STAR.cool;
+          g2.fillStyle = STAR;
           g2.globalAlpha = (0.35 + 0.65 * tw) * SANTA_A;     /* gone while fireworks have the sky */
           g2.fillRect(s.x, s.y, 2, 2);
           if (s.big && tw > 0.55) {                         /* the sparkle's arms, when it glints */
